@@ -145,11 +145,70 @@ def list_papers(
         return [dict(row) for row in cursor.fetchall()]
 
 
+def count_papers(db_path: Optional[str] = None, status: Optional[str] = None) -> int:
+    """Return the total number of papers, optionally filtered by status."""
+    sql = "SELECT COUNT(*) FROM papers"
+    params: List[Any] = []
+    if status:
+        sql += " WHERE status = ?"
+        params.append(status)
+    with get_db_context(db_path) as conn:
+        cursor = conn.execute(sql, tuple(params))
+        return cursor.fetchone()[0]
+
+
+def count_reading_plans(db_path: Optional[str] = None, status: Optional[str] = None) -> int:
+    """Return the total number of reading plans, optionally filtered by status."""
+    sql = "SELECT COUNT(*) FROM reading_plans"
+    params: List[Any] = []
+    if status:
+        sql += " WHERE status = ?"
+        params.append(status)
+    with get_db_context(db_path) as conn:
+        cursor = conn.execute(sql, tuple(params))
+        return cursor.fetchone()[0]
+
+
+def count_weekly_briefs(db_path: Optional[str] = None) -> int:
+    """Return the total number of weekly briefs in the database."""
+    with get_db_context(db_path) as conn:
+        cursor = conn.execute("SELECT COUNT(*) FROM weekly_briefs;")
+        return cursor.fetchone()[0]
+
+
 def update_paper_status(paper_id: int, status: str, db_path: Optional[str] = None) -> bool:
-    """Update paper reading/analysis status (unread, reading, analyzed, archived)."""
+    """Update paper reading/analysis status (unread, reading, analyzed, archived).
+
+    This is the trusted internal pathway: it is used by the analysis orchestrator
+    to apply the system-managed ``quarantined`` state and must remain unguarded.
+    """
     with get_db_context(db_path) as conn:
         cursor = conn.execute("UPDATE papers SET status = ? WHERE id = ?;", (status, paper_id))
         return cursor.rowcount > 0
+
+
+def update_paper_status_unless_quarantined(
+    paper_id: int, status: str, db_path: Optional[str] = None
+) -> str:
+    """Update status only while the paper is not quarantined.
+
+    Used by the user-facing API. The guard and the write happen in one statement
+    so a concurrent workflow cannot quarantine a paper between the check and the
+    update.
+
+    Returns ``"updated"``, ``"not_found"``, or ``"protected"``.
+    """
+    with get_db_context(db_path) as conn:
+        cursor = conn.execute(
+            "UPDATE papers SET status = ? WHERE id = ? AND status != 'quarantined';",
+            (status, paper_id),
+        )
+        if cursor.rowcount > 0:
+            return "updated"
+        row = conn.execute(
+            "SELECT 1 FROM papers WHERE id = ?;", (paper_id,)
+        ).fetchone()
+        return "protected" if row is not None else "not_found"
 
 
 def toggle_paper_favorite(paper_id: int, is_favorite: bool, db_path: Optional[str] = None) -> bool:
@@ -329,27 +388,49 @@ def update_reading_plan_status(
     notes: Optional[str] = None,
     db_path: Optional[str] = None,
 ) -> bool:
-    """Update progress, status, and completion timestamp on a reading plan."""
-    updates = ["status = ?"]
-    params: List[Any] = [status]
+    """Update progress, status, and completion timestamp on a reading plan.
 
-    if progress_percent is not None:
-        updates.append("progress_percent = ?")
-        params.append(progress_percent)
-
-    if notes is not None:
-        updates.append("notes = ?")
-        params.append(notes)
-
-    if status.lower() == "completed":
-        updates.append("completed_at = CURRENT_TIMESTAMP")
-        if progress_percent is None:
-            updates.append("progress_percent = 100")
-
-    params.append(plan_id)
-    sql = f"UPDATE reading_plans SET {', '.join(updates)} WHERE id = ?;"
-
+    When a plan is completed, ``completed_at`` is stamped and progress defaults
+    to 100%. When a completed plan is reopened to ``in_progress`` or ``pending``,
+    ``completed_at`` is cleared and progress resets to 0% unless an explicit
+    ``progress_percent`` is supplied.
+    """
     with get_db_context(db_path) as conn:
+        row = conn.execute(
+            "SELECT status FROM reading_plans WHERE id = ?;",
+            (plan_id,),
+        ).fetchone()
+        if row is None:
+            return False
+
+        current_status = row["status"]
+        updates = ["status = ?"]
+        params: List[Any] = [status]
+
+        if status.lower() == "completed":
+            updates.append("completed_at = CURRENT_TIMESTAMP")
+            if progress_percent is None:
+                updates.append("progress_percent = 100")
+        elif (
+            current_status.lower() == "completed"
+            and status.lower() in ("in_progress", "pending")
+        ):
+            # Reopening a completed plan: clear completion metadata.
+            updates.append("completed_at = NULL")
+            if progress_percent is None:
+                updates.append("progress_percent = 0")
+
+        if progress_percent is not None:
+            updates.append("progress_percent = ?")
+            params.append(progress_percent)
+
+        if notes is not None:
+            updates.append("notes = ?")
+            params.append(notes)
+
+        params.append(plan_id)
+        sql = f"UPDATE reading_plans SET {', '.join(updates)} WHERE id = ?;"
+
         cursor = conn.execute(sql, tuple(params))
         return cursor.rowcount > 0
 

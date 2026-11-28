@@ -104,6 +104,216 @@ class ReadingPlanStatusTests(unittest.TestCase):
         self.assertEqual(status, 404)
         self.assertEqual(json.loads(raw)["code"], "reading_plan_not_found")
 
+    def _stored_plan(self):
+        plans = repo.list_reading_plans()
+        return [p for p in plans if p["plan_id"] == self.plan_id][0]
+
+    def test_status_only_request_preserves_progress_and_notes(self):
+        repo.update_reading_plan_status(
+            self.plan_id, "in_progress", progress_percent=35, notes="Existing note"
+        )
+
+        status, raw = self.request(
+            "POST", f"/api/reading-plans/{self.plan_id}/status", {"status": "completed"}
+        )
+
+        self.assertEqual(status, 200)
+        stored = self._stored_plan()
+        self.assertEqual(stored["plan_status"], "completed")
+        self.assertEqual(stored["progress_percent"], 100)
+        self.assertEqual(stored["notes"], "Existing note")
+
+    def test_progress_update_persists(self):
+        status, raw = self.request(
+            "POST",
+            f"/api/reading-plans/{self.plan_id}/status",
+            {"status": "in_progress", "progress_percent": 40},
+        )
+
+        self.assertEqual(status, 200)
+        stored = self._stored_plan()
+        self.assertEqual(stored["plan_status"], "in_progress")
+        self.assertEqual(stored["progress_percent"], 40)
+        self.assertIsNone(stored["notes"])
+
+    def test_notes_update_persists(self):
+        status, raw = self.request(
+            "POST",
+            f"/api/reading-plans/{self.plan_id}/status",
+            {"status": "in_progress", "notes": "Read section 2"},
+        )
+
+        self.assertEqual(status, 200)
+        stored = self._stored_plan()
+        self.assertEqual(stored["plan_status"], "in_progress")
+        self.assertEqual(stored["notes"], "Read section 2")
+        self.assertEqual(stored["progress_percent"], 0)
+
+    def test_combined_status_progress_and_notes_update_persists(self):
+        status, raw = self.request(
+            "POST",
+            f"/api/reading-plans/{self.plan_id}/status",
+            {"status": "in_progress", "progress_percent": 65, "notes": "Halfway through"},
+        )
+
+        self.assertEqual(status, 200)
+        stored = self._stored_plan()
+        self.assertEqual(stored["plan_status"], "in_progress")
+        self.assertEqual(stored["progress_percent"], 65)
+        self.assertEqual(stored["notes"], "Halfway through")
+
+    def test_invalid_progress_values_rejected_without_partial_update(self):
+        repo.update_reading_plan_status(
+            self.plan_id, "pending", progress_percent=10, notes="Original note"
+        )
+        cases = [-1, 101, 1.5, "abc", None, True]
+        for value in cases:
+            with self.subTest(progress_percent=value):
+                status, raw = self.request(
+                    "POST",
+                    f"/api/reading-plans/{self.plan_id}/status",
+                    {"status": "completed", "progress_percent": value, "notes": "Changed"},
+                )
+                self.assertEqual(status, 400)
+                self.assertEqual(json.loads(raw)["code"], "invalid_integer")
+                stored = self._stored_plan()
+                self.assertEqual(stored["plan_status"], "pending")
+                self.assertEqual(stored["progress_percent"], 10)
+                self.assertEqual(stored["notes"], "Original note")
+
+    def test_invalid_notes_values_rejected_without_partial_update(self):
+        repo.update_reading_plan_status(
+            self.plan_id, "pending", progress_percent=10, notes="Original note"
+        )
+        cases = [42, ["note"], {"text": "note"}, "x" * 5001]
+        for value in cases:
+            with self.subTest(notes=value):
+                status, raw = self.request(
+                    "POST",
+                    f"/api/reading-plans/{self.plan_id}/status",
+                    {"status": "completed", "progress_percent": 90, "notes": value},
+                )
+                self.assertEqual(status, 400)
+                self.assertEqual(json.loads(raw)["code"], "invalid_string")
+                stored = self._stored_plan()
+                self.assertEqual(stored["plan_status"], "pending")
+                self.assertEqual(stored["progress_percent"], 10)
+                self.assertEqual(stored["notes"], "Original note")
+
+    def test_nonexistent_plan_with_progress_and_notes_returns_404(self):
+        status, raw = self.request(
+            "POST",
+            "/api/reading-plans/999999/status",
+            {"status": "in_progress", "progress_percent": 50, "notes": "No plan"},
+        )
+        self.assertEqual(status, 404)
+        self.assertEqual(json.loads(raw)["code"], "reading_plan_not_found")
+
+    def test_completed_without_progress_sets_full_progress(self):
+        status, raw = self.request(
+            "POST", f"/api/reading-plans/{self.plan_id}/status", {"status": "completed"}
+        )
+
+        self.assertEqual(status, 200)
+        stored = self._stored_plan()
+        self.assertEqual(stored["progress_percent"], 100)
+        self.assertIsNotNone(stored["completed_at"])
+
+    def test_empty_notes_are_allowed(self):
+        repo.update_reading_plan_status(self.plan_id, "in_progress", notes="Existing note")
+
+        status, raw = self.request(
+            "POST",
+            f"/api/reading-plans/{self.plan_id}/status",
+            {"status": "in_progress", "notes": ""},
+        )
+
+        self.assertEqual(status, 200)
+        self.assertEqual(self._stored_plan()["notes"], "")
+
+    def test_completed_sets_completed_at_and_full_progress(self):
+        status, raw = self.request(
+            "POST", f"/api/reading-plans/{self.plan_id}/status", {"status": "completed"}
+        )
+        self.assertEqual(status, 200)
+        stored = self._stored_plan()
+        self.assertEqual(stored["plan_status"], "completed")
+        self.assertEqual(stored["progress_percent"], 100)
+        self.assertIsNotNone(stored["completed_at"])
+
+    def test_reopen_to_in_progress_clears_completion_and_resets_progress(self):
+        repo.update_reading_plan_status(self.plan_id, "completed")
+
+        status, raw = self.request(
+            "POST", f"/api/reading-plans/{self.plan_id}/status", {"status": "in_progress"}
+        )
+        self.assertEqual(status, 200)
+        stored = self._stored_plan()
+        self.assertEqual(stored["plan_status"], "in_progress")
+        self.assertIsNone(stored["completed_at"])
+        self.assertEqual(stored["progress_percent"], 0)
+
+    def test_reopen_to_pending_clears_completion_and_resets_progress(self):
+        repo.update_reading_plan_status(self.plan_id, "completed")
+
+        status, raw = self.request(
+            "POST", f"/api/reading-plans/{self.plan_id}/status", {"status": "pending"}
+        )
+        self.assertEqual(status, 200)
+        stored = self._stored_plan()
+        self.assertEqual(stored["plan_status"], "pending")
+        self.assertIsNone(stored["completed_at"])
+        self.assertEqual(stored["progress_percent"], 0)
+
+    def test_reopen_with_explicit_progress_honors_supplied_value(self):
+        repo.update_reading_plan_status(self.plan_id, "completed")
+
+        status, raw = self.request(
+            "POST",
+            f"/api/reading-plans/{self.plan_id}/status",
+            {"status": "in_progress", "progress_percent": 42},
+        )
+        self.assertEqual(status, 200)
+        stored = self._stored_plan()
+        self.assertEqual(stored["plan_status"], "in_progress")
+        self.assertIsNone(stored["completed_at"])
+        self.assertEqual(stored["progress_percent"], 42)
+
+    def test_pending_to_in_progress_preserves_progress(self):
+        repo.update_reading_plan_status(self.plan_id, "pending", progress_percent=30)
+
+        status, raw = self.request(
+            "POST", f"/api/reading-plans/{self.plan_id}/status", {"status": "in_progress"}
+        )
+        self.assertEqual(status, 200)
+        stored = self._stored_plan()
+        self.assertEqual(stored["plan_status"], "in_progress")
+        self.assertEqual(stored["progress_percent"], 30)
+
+    def test_in_progress_to_pending_preserves_progress(self):
+        repo.update_reading_plan_status(self.plan_id, "in_progress", progress_percent=70)
+
+        status, raw = self.request(
+            "POST", f"/api/reading-plans/{self.plan_id}/status", {"status": "pending"}
+        )
+        self.assertEqual(status, 200)
+        stored = self._stored_plan()
+        self.assertEqual(stored["plan_status"], "pending")
+        self.assertEqual(stored["progress_percent"], 70)
+
+    def test_notes_preserved_during_status_only_reopening(self):
+        repo.update_reading_plan_status(self.plan_id, "completed", notes="Original note")
+
+        status, raw = self.request(
+            "POST", f"/api/reading-plans/{self.plan_id}/status", {"status": "in_progress"}
+        )
+        self.assertEqual(status, 200)
+        stored = self._stored_plan()
+        self.assertEqual(stored["plan_status"], "in_progress")
+        self.assertEqual(stored["notes"], "Original note")
+        self.assertIsNone(stored["completed_at"])
+        self.assertEqual(stored["progress_percent"], 0)
+
 
 if __name__ == "__main__":
     unittest.main()

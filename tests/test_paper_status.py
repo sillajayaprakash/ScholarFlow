@@ -75,6 +75,29 @@ class PaperStatusTests(unittest.TestCase):
         paper = repo.get_paper_by_id(self.paper_id)
         self.assertEqual(paper["status"], "reading")
 
+    def test_all_user_selectable_statuses_persist(self):
+        for target in ["unread", "reading", "analyzed", "archived"]:
+            with self.subTest(status=target):
+                status, raw = self.request(
+                    "POST", f"/api/papers/{self.paper_id}/status", {"status": target}
+                )
+                self.assertEqual(status, 200)
+                self.assertEqual(json.loads(raw)["status"], target)
+                self.assertEqual(repo.get_paper_by_id(self.paper_id)["status"], target)
+
+    def test_archived_and_analyzed_status_persist_across_reads(self):
+        for target in ["archived", "analyzed"]:
+            with self.subTest(status=target):
+                status, _ = self.request(
+                    "POST", f"/api/papers/{self.paper_id}/status", {"status": target}
+                )
+                self.assertEqual(status, 200)
+                listed = [
+                    p for p in repo.list_papers(limit=100)
+                    if p["id"] == self.paper_id
+                ][0]
+                self.assertEqual(listed["status"], target)
+
     def test_invalid_status_rejected(self):
         status, raw = self.request(
             "POST", f"/api/papers/{self.paper_id}/status", {"status": "bogus"}
@@ -100,6 +123,33 @@ class PaperStatusTests(unittest.TestCase):
         )
         self.assertEqual(status, 400)
         self.assertEqual(json.loads(raw)["code"], "invalid_integer")
+
+    def test_set_quarantined_via_api_is_rejected(self):
+        status, raw = self.request(
+            "POST", f"/api/papers/{self.paper_id}/status", {"status": "quarantined"}
+        )
+        self.assertEqual(status, 403)
+        payload = json.loads(raw)
+        self.assertEqual(payload["code"], "protected_status")
+        self.assertEqual(payload["details"]["reason"], "system_managed_status")
+        # The paper must remain in its original (unread) state.
+        paper = repo.get_paper_by_id(self.paper_id)
+        self.assertEqual(paper["status"], "unread")
+
+    def test_change_quarantined_paper_via_api_is_rejected(self):
+        # Use the trusted internal pathway to quarantine the paper.
+        repo.update_paper_status(self.paper_id, "quarantined")
+        self.assertEqual(repo.get_paper_by_id(self.paper_id)["status"], "quarantined")
+
+        status, raw = self.request(
+            "POST", f"/api/papers/{self.paper_id}/status", {"status": "reading"}
+        )
+        self.assertEqual(status, 403)
+        payload = json.loads(raw)
+        self.assertEqual(payload["code"], "protected_status")
+        self.assertEqual(payload["details"]["reason"], "paper_is_quarantined")
+        # The paper must remain quarantined.
+        self.assertEqual(repo.get_paper_by_id(self.paper_id)["status"], "quarantined")
 
 
 if __name__ == "__main__":

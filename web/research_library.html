@@ -804,6 +804,9 @@
 
   function statusChip(status) {
     const value = status || "unread";
+    if (value === "unread") {
+      return make("span", "inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-outline bg-surface-container font-label-sm text-label-sm", "Unread");
+    }
     if (value === "analyzed") {
       return make("span", "inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-secondary bg-secondary/15 font-label-sm text-label-sm font-medium", "Analyzed");
     }
@@ -812,6 +815,9 @@
     }
     if (value === "archived") {
       return make("span", "inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-outline bg-surface-container font-label-sm text-label-sm", "Archived");
+    }
+    if (value === "quarantined") {
+      return make("span", "inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-error bg-error/10 font-label-sm text-label-sm", "Quarantined");
     }
     return make("span", "inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-outline bg-surface-container font-label-sm text-label-sm", "Unknown");
   }

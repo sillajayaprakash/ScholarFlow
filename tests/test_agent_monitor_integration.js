@@ -456,3 +456,34 @@ test("agent monitor keeps all sections ready after handled API error", async () 
   assert.equal(h.element("agent-sidebar").getAttribute("data-ready"), "true");
   assert.match(h.element("agent-main").textContent, /Unable to load agent status: boom/);
 });
+
+test("agent monitor does not subscribe to paper, plan, or brief events", async () => {
+  const listeners = Object.create(null);
+  const bus = {
+    on(type, handler) {
+      if (!listeners[type]) listeners[type] = [];
+      listeners[type].push(handler);
+      return () => {};
+    },
+    emit(type, detail) {
+      (listeners[type] || []).slice().forEach((handler) => handler(detail || {}));
+    },
+  };
+  let statusCalls = 0;
+  const h = setup(Object.assign(apiMock({
+    getAgentStatus: async () => {
+      statusCalls += 1;
+      return status();
+    },
+  }), { events: bus }));
+  await h.window.ScholarFlowAgentMonitor.loadStatus();
+  const initial = statusCalls;
+
+  bus.emit("papers:changed", { source: "dashboard" });
+  bus.emit("plans:changed", { source: "reading_planner" });
+  bus.emit("briefs:changed", { source: "weekly_brief" });
+  await new Promise((resolve) => setTimeout(resolve, 0));
+
+  assert.equal(statusCalls, initial);
+  assert.deepEqual(Object.keys(listeners), []);
+});

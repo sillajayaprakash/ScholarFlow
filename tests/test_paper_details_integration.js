@@ -541,6 +541,151 @@ test("mark read button is wired to the handler", async () => {
   assert.equal(called, 1);
 });
 
+test("status control exposes supported user statuses and reflects persisted value", async () => {
+  const h = setup(apiMock({ getPaper: async () => paper({ status: "analyzed" }) }));
+  await h.window.ScholarFlowPaperDetails.load();
+
+  const select = h.element("paper-status-select");
+  assert.equal(select.value, "analyzed");
+  assert.deepEqual(select.children.map((option) => option.value), ["unread", "reading", "analyzed", "archived"]);
+  assert.equal(select.children[2].textContent, "Analyzed");
+  assert.equal(select.disabled, false);
+});
+
+test("each supported user-selectable status is sent and persists", async () => {
+  const cases = [
+    ["unread", "reading"],
+    ["reading", "unread"],
+    ["analyzed", "reading"],
+    ["archived", "reading"],
+  ];
+  for (const [nextStatus, initialStatus] of cases) {
+    let received = null;
+    const h = setup(apiMock({
+      getPaper: async () => paper({ status: initialStatus }),
+      updatePaperStatus: async (paperId, status) => {
+        received = { paperId, status };
+        return { success: true, paper_id: paperId, status };
+      },
+    }));
+    await h.window.ScholarFlowPaperDetails.load();
+
+    const result = await h.window.ScholarFlowPaperDetails.setStatus(nextStatus);
+
+    assert.equal(result.ok, true, nextStatus);
+    assert.deepEqual(received, { paperId: 42, status: nextStatus });
+    assert.equal(h.window.ScholarFlowPaperDetails.state.paper.status, nextStatus);
+    assert.equal(h.element("paper-status-select").value, nextStatus);
+  }
+});
+
+test("archived and analyzed statuses persist after reload", async () => {
+  for (const status of ["archived", "analyzed"]) {
+    const h = setup(apiMock({ getPaper: async () => paper({ status }) }));
+    await h.window.ScholarFlowPaperDetails.load();
+
+    assert.equal(h.window.ScholarFlowPaperDetails.state.paper.status, status);
+    assert.equal(h.element("paper-status-select").value, status);
+    assert.equal(h.element("paper-status-select").getAttribute("data-status"), status);
+  }
+});
+
+test("invalid status values are rejected without calling the API", async () => {
+  let calls = 0;
+  const h = setup(apiMock({
+    getPaper: async () => paper({ status: "unread" }),
+    updatePaperStatus: async () => {
+      calls += 1;
+      return { success: true };
+    },
+  }));
+  await h.window.ScholarFlowPaperDetails.load();
+
+  const bogus = await h.window.ScholarFlowPaperDetails.setStatus("bogus");
+  const quarantined = await h.window.ScholarFlowPaperDetails.setStatus("quarantined");
+
+  assert.equal(bogus.ok, false);
+  assert.equal(quarantined.ok, false);
+  assert.equal(calls, 0);
+  assert.equal(h.window.ScholarFlowPaperDetails.state.paper.status, "unread");
+});
+
+test("quarantined status is displayed but protected from user changes", async () => {
+  let calls = 0;
+  const h = setup(apiMock({
+    getPaper: async () => paper({ status: "quarantined" }),
+    updatePaperStatus: async () => {
+      calls += 1;
+      return { success: true };
+    },
+  }));
+  await h.window.ScholarFlowPaperDetails.load();
+
+  const select = h.element("paper-status-select");
+  assert.equal(select.value, "quarantined");
+  assert.equal(select.disabled, true);
+  assert.equal(select.title, "Quarantined papers are protected system state.");
+  const protectedOption = select.children.find((option) => option.value === "quarantined");
+  assert.ok(protectedOption);
+  assert.equal(protectedOption.disabled, true);
+  assert.equal(h.element("markReadBtn").disabled, true);
+
+  await h.window.ScholarFlowPaperDetails.markRead();
+  const result = await h.window.ScholarFlowPaperDetails.setStatus("reading");
+
+  assert.equal(result.ok, false);
+  assert.equal(calls, 0);
+  assert.equal(h.window.ScholarFlowPaperDetails.state.paper.status, "quarantined");
+});
+
+test("failed status change restores the persisted selection", async () => {
+  const h = setup(apiMock({
+    getPaper: async () => paper({ status: "reading" }),
+    updatePaperStatus: async () => {
+      throw new Error("status write failed");
+    },
+  }));
+  await h.window.ScholarFlowPaperDetails.load();
+
+  const result = await h.window.ScholarFlowPaperDetails.setStatus("archived");
+
+  assert.equal(result.ok, false);
+  assert.equal(h.window.ScholarFlowPaperDetails.state.paper.status, "reading");
+  assert.equal(h.element("paper-status-select").value, "reading");
+  assert.match(h.element("inspector-status-text").textContent, /Status update failed/);
+});
+
+test("successful status change emits papers:changed", async () => {
+  const bus = makeBus();
+  const events = [];
+  bus.on("papers:changed", (detail) => events.push(detail));
+  const h = setup(Object.assign(apiMock({
+    getPaper: async () => paper({ status: "reading" }),
+    updatePaperStatus: async (paperId, status) => ({ success: true, paper_id: paperId, status }),
+  }), { events: bus }));
+  await h.window.ScholarFlowPaperDetails.load();
+
+  await h.window.ScholarFlowPaperDetails.setStatus("archived");
+
+  assert.equal(events.length, 1);
+  assert.equal(events[0].source, "paper_details");
+});
+
+test("failed status change does not emit papers:changed", async () => {
+  const bus = makeBus();
+  let emitted = 0;
+  bus.on("papers:changed", () => { emitted += 1; });
+  const h = setup(Object.assign(apiMock({
+    getPaper: async () => paper({ status: "reading" }),
+    updatePaperStatus: async () => { throw new Error("nope"); },
+  }), { events: bus }));
+  await h.window.ScholarFlowPaperDetails.load();
+
+  await h.window.ScholarFlowPaperDetails.setStatus("archived");
+
+  assert.equal(emitted, 0);
+});
+
 function makeBus() {
   const listeners = Object.create(null);
   return {
@@ -584,4 +729,25 @@ test("failed analysis does not emit papers:changed", async () => {
   await h.window.ScholarFlowPaperDetails.analyze();
 
   assert.equal(emitted, 0);
+});
+
+test("external papers:changed refreshes paper details but self event does not", async () => {
+  const bus = makeBus();
+  let calls = 0;
+  const h = setup(Object.assign(apiMock({
+    getPaper: async () => {
+      calls += 1;
+      return paper({ status: "unread" });
+    },
+  }), { events: bus }));
+  await h.window.ScholarFlowPaperDetails.load();
+  const initial = calls;
+
+  bus.emit("papers:changed", { source: "research_library" });
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  assert.equal(calls, initial + 1);
+
+  bus.emit("papers:changed", { source: "paper_details" });
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  assert.equal(calls, initial + 1);
 });

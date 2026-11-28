@@ -30,6 +30,13 @@
 <span class="material-symbols-outlined text-[16px]">ios_share</span>
 <span>Export Report</span>
 </button>
+<div class="flex items-center gap-space-xs bg-surface-container rounded-lg p-space-xs shadow-sm" id="brief-date-range">
+<label class="font-label-sm text-label-sm text-outline" for="brief-start-date">From</label>
+<input class="bg-surface-container-high text-on-surface font-label-sm text-label-sm px-2 py-1 rounded focus:outline-none" type="date" id="brief-start-date" aria-label="Brief start date"/>
+<span class="text-outline-variant">–</span>
+<label class="font-label-sm text-label-sm text-outline" for="brief-end-date">To</label>
+<input class="bg-surface-container-high text-on-surface font-label-sm text-label-sm px-2 py-1 rounded focus:outline-none" type="date" id="brief-end-date" aria-label="Brief end date"/>
+</div>
 <button class="px-space-md py-space-sm rounded-lg bg-primary-container hover:bg-primary text-on-primary-container font-body-sm text-body-sm font-medium transition-all flex items-center gap-space-xs shadow-sm" id="generate-brief-btn" type="button">
 <span class="material-symbols-outlined text-[16px]">auto_awesome</span>
 <span>Generate Brief</span>
@@ -131,6 +138,28 @@
     const d = Number(m[3]);
     const dt = new Date(Date.UTC(y, mo - 1, d));
     return dt.getUTCFullYear() === y && dt.getUTCMonth() === mo - 1 && dt.getUTCDate() === d;
+  }
+
+  function isStrictIsoDate(value) {
+    return typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value) && isValidDate(value);
+  }
+
+  function readDateRange() {
+    const startInput = byId("brief-start-date");
+    const endInput = byId("brief-end-date");
+    const weekStart = startInput && startInput.value ? String(startInput.value).trim() : "";
+    const weekEnd = endInput && endInput.value ? String(endInput.value).trim() : "";
+    if (!weekStart && !weekEnd) return { ok: true, payload: {} };
+    if (!weekStart || !weekEnd) {
+      return { ok: false, message: "Select both a start and end date, or leave both empty." };
+    }
+    if (!isStrictIsoDate(weekStart) || !isStrictIsoDate(weekEnd)) {
+      return { ok: false, message: "Dates must be valid YYYY-MM-DD values." };
+    }
+    if (weekStart > weekEnd) {
+      return { ok: false, message: "Start date must be on or before end date." };
+    }
+    return { ok: true, payload: { week_start: weekStart, week_end: weekEnd } };
   }
 
   function formatDate(value) {
@@ -330,6 +359,14 @@
 
   async function generateBrief() {
     if (state.generating) return { ok: false, duplicate: true };
+    const range = readDateRange();
+    if (!range.ok) {
+      state.generateError = { message: range.message };
+      state.generateSuccess = null;
+      renderGenerateFeedback();
+      renderSidebar();
+      return { ok: false };
+    }
     state.generating = true;
     state.generateError = null;
     state.generateSuccess = null;
@@ -337,7 +374,7 @@
     renderSidebar();
     const beforeIds = new Set(state.briefs.map((b) => b.id).filter((id) => isPositiveInt(id)));
     try {
-      const result = await api.runWeeklyBrief();
+      const result = await api.runWeeklyBrief(range.payload);
       const status = result && result.status ? String(result.status) : "UNKNOWN";
       if (status === "ERROR" || status === "FAILED") {
         throw new Error(result && Array.isArray(result.errors) && result.errors.length ? result.errors.join("; ") : `generation returned status ${status}`);
@@ -436,6 +473,7 @@
     generateBrief,
     renderBriefs,
     renderKpis,
+    readDateRange,
     state,
   };
 

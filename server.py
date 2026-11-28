@@ -338,18 +338,18 @@ class ScholarFlowRequestHandler(SimpleHTTPRequestHandler):
 
     def _handle_get_api(self, path: str, query: Dict[str, list]):
         if path == "/api/stats":
-            papers = repo.list_papers(limit=500)
-            analyzed = [p for p in papers if p.get("status") == "analyzed"]
-            plans = repo.list_reading_plans()
-            completed_plans = [p for p in plans if p.get("plan_status") == "completed"]
-            briefs = repo.list_weekly_briefs(limit=50)
+            total_papers = repo.count_papers()
+            analyzed_papers = repo.count_papers(status="analyzed")
+            total_plans = repo.count_reading_plans()
+            completed_plans = repo.count_reading_plans(status="completed")
+            total_briefs = repo.count_weekly_briefs()
 
             stats = {
-                "total_papers": len(papers),
-                "analyzed_papers": len(analyzed),
-                "total_plans": len(plans),
-                "completed_plans": len(completed_plans),
-                "total_briefs": len(briefs),
+                "total_papers": total_papers,
+                "analyzed_papers": analyzed_papers,
+                "total_plans": total_plans,
+                "completed_plans": completed_plans,
+                "total_briefs": total_briefs,
                 "agent_status": GLOBAL_SAFETY_CONTROLLER.get_current_metrics().status.value if GLOBAL_SAFETY_CONTROLLER.get_current_metrics() else "IDLE",
             }
             return self._send_json_response(stats)
@@ -459,7 +459,22 @@ class ScholarFlowRequestHandler(SimpleHTTPRequestHandler):
             })
 
         if path == "/api/workflows/brief":
-            metrics = GLOBAL_ORCHESTRATOR.run_weekly_brief_workflow()
+            week_start = None
+            week_end = None
+            if "week_start" in body:
+                week_start = self._require_date(body.get("week_start"), "week_start")
+            if "week_end" in body:
+                week_end = self._require_date(body.get("week_end"), "week_end")
+            if week_start and week_end and week_start > week_end:
+                raise ApiValidationError(
+                    "invalid_date_range",
+                    "Field 'week_start' must be on or before 'week_end'.",
+                    details={"week_start": week_start, "week_end": week_end},
+                )
+            metrics = GLOBAL_ORCHESTRATOR.run_weekly_brief_workflow(
+                week_start=week_start,
+                week_end=week_end,
+            )
             return self._send_json_response({
                 "status": metrics.status.value,
                 "errors": metrics.errors_encountered,
@@ -494,21 +509,51 @@ class ScholarFlowRequestHandler(SimpleHTTPRequestHandler):
         if path.startswith("/api/papers/") and path.endswith("/favorite"):
             paper_id = self._require_paper_id(path.split("/")[-2])
             is_fav = self._require_bool(body.get("is_favorite", True), "is_favorite", default=True)
+            if repo.get_paper_by_id(paper_id) is None:
+                return self._send_error(404, "paper_not_found", "Paper not found.")
             success = repo.toggle_paper_favorite(paper_id, is_fav)
             return self._send_json_response({"success": success, "is_favorite": is_fav})
 
         if path.startswith("/api/papers/") and path.endswith("/status"):
             paper_id = self._require_paper_id(path.split("/")[-2])
             status = self._require_choice(body.get("status"), "status", PAPER_STATUSES)
-            success = repo.update_paper_status(paper_id, status)
-            if not success:
+            if status == "quarantined":
+                if repo.get_paper_by_id(paper_id) is None:
+                    return self._send_error(404, "paper_not_found", "Paper not found.")
+                return self._send_error(
+                    403,
+                    "protected_status",
+                    "The 'quarantined' status is system-managed and cannot be set through this endpoint.",
+                    details={"status": status, "reason": "system_managed_status"},
+                )
+            outcome = repo.update_paper_status_unless_quarantined(paper_id, status)
+            if outcome == "not_found":
                 return self._send_error(404, "paper_not_found", "Paper not found.")
+            if outcome == "protected":
+                return self._send_error(
+                    403,
+                    "protected_status",
+                    "Quarantined papers are protected and cannot be changed through this endpoint.",
+                    details={"status": status, "reason": "paper_is_quarantined"},
+                )
             return self._send_json_response({"success": True, "paper_id": paper_id, "status": status})
 
         if path.startswith("/api/reading-plans/") and path.endswith("/status"):
             plan_id = self._require_paper_id(path.split("/")[-2], field="plan_id")
             status = self._require_choice(body.get("status"), "status", PLAN_STATUSES)
-            success = repo.update_reading_plan_status(plan_id, status)
+            progress_percent = None
+            if "progress_percent" in body:
+                progress_percent = self._require_int(
+                    body.get("progress_percent"), "progress_percent", minimum=0, maximum=100
+                )
+            notes = None
+            if "notes" in body:
+                notes = self._require_string(
+                    body.get("notes"), "notes", max_length=5000, allow_empty=True, default=None
+                )
+            success = repo.update_reading_plan_status(
+                plan_id, status, progress_percent=progress_percent, notes=notes
+            )
             if not success:
                 return self._send_error(
                     404, "reading_plan_not_found", "Reading plan not found."
@@ -518,7 +563,7 @@ class ScholarFlowRequestHandler(SimpleHTTPRequestHandler):
         if path == "/api/reading-plans":
             paper_id = self._require_paper_id(body.get("paper_id"))
             scheduled_date = self._require_date(
-                body.get("scheduled_date", "2026-12-01"), "scheduled_date"
+                body.get("scheduled_date", datetime.now().date().isoformat()), "scheduled_date"
             )
             priority = self._require_choice(
                 body.get("priority", "medium"), "priority", PLAN_PRIORITIES

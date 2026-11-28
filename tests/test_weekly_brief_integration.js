@@ -251,6 +251,124 @@ test("generate brief action calls the backend and confirms success only after pe
   assert.match(h.element("brief-main").textContent, /New brief/);
 });
 
+test("generate brief without dates preserves default behavior", async () => {
+  let received = "not-called";
+  let listCalls = 0;
+  const h = setup(apiMock({
+    listWeeklyBriefs: async () => {
+      listCalls += 1;
+      return listCalls === 1 ? [] : [brief({ id: 2 })];
+    },
+    runWeeklyBrief: async (payload) => {
+      received = payload;
+      return { status: "COMPLETED", errors: [] };
+    },
+  }));
+  await h.window.ScholarFlowWeeklyBrief.loadBriefs();
+
+  const result = await h.window.ScholarFlowWeeklyBrief.generateBrief();
+
+  assert.equal(result.ok, true);
+  assert.deepEqual(JSON.parse(JSON.stringify(received)), {});
+});
+
+test("generate brief uses selected start and end dates", async () => {
+  let received = null;
+  let listCalls = 0;
+  const h = setup(apiMock({
+    listWeeklyBriefs: async () => {
+      listCalls += 1;
+      return listCalls === 1 ? [] : [brief({ id: 3, week_start: "2026-11-10", week_end: "2026-11-16" })];
+    },
+    runWeeklyBrief: async (payload) => {
+      received = payload;
+      return { status: "COMPLETED", errors: [] };
+    },
+  }));
+  await h.window.ScholarFlowWeeklyBrief.loadBriefs();
+  h.element("brief-start-date").value = "2026-11-10";
+  h.element("brief-end-date").value = "2026-11-16";
+
+  const result = await h.window.ScholarFlowWeeklyBrief.generateBrief();
+
+  assert.equal(result.ok, true);
+  assert.deepEqual(JSON.parse(JSON.stringify(received)), { week_start: "2026-11-10", week_end: "2026-11-16" });
+  assert.match(h.element("brief-main").textContent, /2026-11-10/);
+});
+
+test("single date input is rejected without calling the API", async () => {
+  let calls = 0;
+  const h = setup(apiMock({
+    runWeeklyBrief: async () => {
+      calls += 1;
+      return { status: "COMPLETED", errors: [] };
+    },
+  }));
+
+  h.element("brief-start-date").value = "2026-11-10";
+  const startOnly = await h.window.ScholarFlowWeeklyBrief.generateBrief();
+  h.element("brief-start-date").value = "";
+  h.element("brief-end-date").value = "2026-11-16";
+  const endOnly = await h.window.ScholarFlowWeeklyBrief.generateBrief();
+
+  assert.equal(startOnly.ok, false);
+  assert.equal(endOnly.ok, false);
+  assert.equal(calls, 0);
+  assert.match(h.element("brief-generate-feedback").textContent, /both a start and end date/);
+});
+
+test("invalid date formats are rejected without calling the API", async () => {
+  let calls = 0;
+  const h = setup(apiMock({
+    runWeeklyBrief: async () => {
+      calls += 1;
+      return { status: "COMPLETED", errors: [] };
+    },
+  }));
+
+  h.element("brief-start-date").value = "11/10/2026";
+  h.element("brief-end-date").value = "2026-11-16";
+  const result = await h.window.ScholarFlowWeeklyBrief.generateBrief();
+
+  assert.equal(result.ok, false);
+  assert.equal(calls, 0);
+  assert.match(h.element("brief-generate-feedback").textContent, /valid YYYY-MM-DD/);
+});
+
+test("start date after end date is rejected without calling the API", async () => {
+  let calls = 0;
+  const h = setup(apiMock({
+    runWeeklyBrief: async () => {
+      calls += 1;
+      return { status: "COMPLETED", errors: [] };
+    },
+  }));
+
+  h.element("brief-start-date").value = "2026-11-24";
+  h.element("brief-end-date").value = "2026-11-16";
+  const result = await h.window.ScholarFlowWeeklyBrief.generateBrief();
+
+  assert.equal(result.ok, false);
+  assert.equal(calls, 0);
+  assert.match(h.element("brief-generate-feedback").textContent, /on or before end date/);
+});
+
+test("date range generation failure is visible and not reported as success", async () => {
+  const h = setup(apiMock({
+    listWeeklyBriefs: async () => [],
+    runWeeklyBrief: async () => {
+      throw new Error("range failed");
+    },
+  }));
+  h.element("brief-start-date").value = "2026-11-10";
+  h.element("brief-end-date").value = "2026-11-16";
+
+  const result = await h.window.ScholarFlowWeeklyBrief.generateBrief();
+
+  assert.equal(result.ok, false);
+  assert.match(h.element("brief-generate-feedback").textContent, /Unable to generate brief: range failed/);
+});
+
 test("duplicate generation is prevented while pending", async () => {
   let calls = 0;
   let resolveRun;
@@ -428,4 +546,26 @@ test("failed brief generation does not emit briefs:changed", async () => {
   await h.window.ScholarFlowWeeklyBrief.generateBrief();
 
   assert.equal(emitted, 0);
+});
+
+test("external briefs:changed refreshes the archive but self event does not", async () => {
+  const bus = makeBus();
+  let calls = 0;
+  const h = setup(Object.assign(apiMock({
+    listWeeklyBriefs: async () => {
+      calls += 1;
+      return [brief()];
+    },
+  }), { events: bus }));
+  h.window.ScholarFlowWeeklyBrief.init();
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  const initial = calls;
+
+  bus.emit("briefs:changed", { source: "dashboard" });
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  assert.equal(calls, initial + 1);
+
+  bus.emit("briefs:changed", { source: "weekly_brief" });
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  assert.equal(calls, initial + 1);
 });

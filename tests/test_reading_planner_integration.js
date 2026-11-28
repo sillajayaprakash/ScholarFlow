@@ -704,6 +704,135 @@ test("statistics refresh after a status update", async () => {
   assert.match(h.element("planner-stat-completed").textContent, /1 Done/);
 });
 
+function taskContentOf(h, index = 0) {
+  const card = h.element("planner-task-stack").children[index];
+  return card.children[0].children[0];
+}
+
+function planEditorOf(h, index = 0) {
+  return taskContentOf(h, index).children[4];
+}
+
+test("plan card renders persisted progress and notes values", async () => {
+  const h = setup(apiMock({
+    listReadingPlans: async () => [
+      plan({ plan_id: 12, progress_percent: 40, notes: "Existing note" }),
+    ],
+  }));
+
+  await h.window.ScholarFlowReadingPlanner.loadPlans();
+
+  const editor = planEditorOf(h);
+  const progressInput = editor.children[0].children[1];
+  const notesInput = editor.children[1].children[1];
+  assert.equal(progressInput.id, "planner-progress-12");
+  assert.equal(progressInput.type, "number");
+  assert.equal(progressInput.value, "40");
+  assert.equal(notesInput.id, "planner-notes-12");
+  assert.equal(notesInput.value, "Existing note");
+});
+
+test("saving progress and notes sends both and refreshes persisted values", async () => {
+  let received = null;
+  let current = plan({
+    plan_id: 12,
+    plan_status: "in_progress",
+    progress_percent: 40,
+    notes: "Old note",
+  });
+  const h = setup(apiMock({
+    listReadingPlans: async () => [current],
+    updateReadingPlanStatus: async (planId, status, options) => {
+      received = { planId, status, options };
+      current = {
+        ...current,
+        plan_status: status,
+        progress_percent: options.progress_percent === undefined
+          ? current.progress_percent
+          : options.progress_percent,
+        notes: options.notes === undefined ? current.notes : options.notes,
+      };
+      return { success: true };
+    },
+  }));
+  await h.window.ScholarFlowReadingPlanner.loadPlans();
+
+  const editor = planEditorOf(h);
+  editor.children[0].children[1].value = "75";
+  editor.children[1].children[1].value = "Updated note";
+  await editor.children[2].listeners.click[0]();
+
+  assert.equal(received.planId, 12);
+  assert.equal(received.status, "in_progress");
+  assert.equal(received.options.progress_percent, 75);
+  assert.equal(received.options.notes, "Updated note");
+  const refreshed = planEditorOf(h);
+  assert.equal(refreshed.children[0].children[1].value, "75");
+  assert.equal(refreshed.children[1].children[1].value, "Updated note");
+  assert.match(h.element("planner-task-stack").textContent, /75% complete/);
+});
+
+test("status dropdown updates only status and never overwrites notes", async () => {
+  let received = null;
+  const h = setup(apiMock({
+    listReadingPlans: async () => [
+      plan({ plan_id: 12, plan_status: "pending", progress_percent: 20, notes: "Keep me" }),
+    ],
+    updateReadingPlanStatus: async (planId, status, options) => {
+      received = { planId, status, options };
+      return { success: true };
+    },
+  }));
+  await h.window.ScholarFlowReadingPlanner.loadPlans();
+
+  const select = statusSelectOf(h);
+  select.value = "in_progress";
+  await select.listeners.change[0]({ target: select });
+
+  assert.equal(received.planId, 12);
+  assert.equal(received.status, "in_progress");
+  assert.equal(Object.keys(received.options).length, 0);
+  assert.equal(planEditorOf(h).children[1].children[1].value, "Keep me");
+});
+
+test("invalid progress values are rejected before calling the API", async () => {
+  let calls = 0;
+  const h = setup(apiMock({
+    listReadingPlans: async () => [plan({ plan_id: 12 })],
+    updateReadingPlanStatus: async () => {
+      calls += 1;
+      return { success: true };
+    },
+  }));
+  await h.window.ScholarFlowReadingPlanner.loadPlans();
+
+  for (const value of ["", "  ", "abc", "4.5", -1, 101]) {
+    const result = await h.window.ScholarFlowReadingPlanner.updatePlanStatus(12, "in_progress", value);
+    assert.equal(result.ok, false, String(value));
+  }
+
+  assert.equal(calls, 0);
+  assert.match(h.element("planner-create-feedback").textContent, /progress must be an integer/);
+});
+
+test("invalid notes are rejected before calling the API", async () => {
+  let calls = 0;
+  const h = setup(apiMock({
+    listReadingPlans: async () => [plan({ plan_id: 12 })],
+    updateReadingPlanStatus: async () => {
+      calls += 1;
+      return { success: true };
+    },
+  }));
+  await h.window.ScholarFlowReadingPlanner.loadPlans();
+
+  const result = await h.window.ScholarFlowReadingPlanner.updatePlanStatus(12, "in_progress", 50, 123);
+
+  assert.equal(result.ok, false);
+  assert.equal(calls, 0);
+  assert.match(h.element("planner-create-feedback").textContent, /notes must be a string/);
+});
+
 function makeBus() {
   const listeners = Object.create(null);
   return {

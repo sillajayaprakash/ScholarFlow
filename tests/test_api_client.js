@@ -201,6 +201,69 @@ test("failed STOP rejects instead of reporting false success", async () => {
   });
 });
 
+test("reading-plan status payload includes only provided optional fields", async () => {
+  const calls = installFetch(() => jsonResponse({ success: true }));
+
+  await api.updateReadingPlanStatus(7, "in_progress");
+  await api.updateReadingPlanStatus(7, "in_progress", { progress_percent: 45 });
+  await api.updateReadingPlanStatus(7, "in_progress", { notes: "Chapter 2" });
+  await api.updateReadingPlanStatus(7, "completed", { progress_percent: 100, notes: "Done" });
+
+  assert.equal(calls[0].url, "/api/reading-plans/7/status");
+  assert.deepEqual(JSON.parse(calls[0].options.body), { status: "in_progress" });
+  assert.deepEqual(JSON.parse(calls[1].options.body), { status: "in_progress", progress_percent: 45 });
+  assert.deepEqual(JSON.parse(calls[2].options.body), { status: "in_progress", notes: "Chapter 2" });
+  assert.deepEqual(JSON.parse(calls[3].options.body), {
+    status: "completed",
+    progress_percent: 100,
+    notes: "Done",
+  });
+});
+
+test("reading-plan status keeps request options separate from payload", async () => {
+  const calls = installFetch(() => jsonResponse({ success: true }));
+
+  await api.updateReadingPlanStatus(7, "pending", { progress_percent: 0, notes: "", timeout: 5000 });
+
+  assert.deepEqual(JSON.parse(calls[0].options.body), {
+    status: "pending",
+    progress_percent: 0,
+    notes: "",
+  });
+  assert.equal(calls[0].options.method, "POST");
+  assert.equal(calls[0].options.headers["Content-Type"], "application/json");
+});
+
+test("weekly brief without dates preserves the bodyless request contract", async () => {
+  const calls = installFetch(() => jsonResponse({ status: "COMPLETED" }));
+
+  await api.runWeeklyBrief();
+
+  assert.equal(calls[0].url, "/api/workflows/brief");
+  assert.equal(calls[0].options.method, "POST");
+  assert.equal(calls[0].options.body, undefined);
+});
+
+test("weekly brief forwards an inclusive date range", async () => {
+  const calls = installFetch(() => jsonResponse({ status: "COMPLETED" }));
+
+  await api.runWeeklyBrief({ week_start: "2026-11-17", week_end: "2026-11-23" });
+
+  assert.deepEqual(JSON.parse(calls[0].options.body), {
+    week_start: "2026-11-17",
+    week_end: "2026-11-23",
+  });
+});
+
+test("weekly brief omits missing date fields and keeps request options separate", async () => {
+  const calls = installFetch(() => jsonResponse({ status: "COMPLETED" }));
+
+  await api.runWeeklyBrief({ week_end: "2026-11-23" }, { timeout: 5000 });
+
+  assert.deepEqual(JSON.parse(calls[0].options.body), { week_end: "2026-11-23" });
+  assert.equal(calls[0].options.headers["Content-Type"], "application/json");
+});
+
 test("existing endpoint method and path contracts", async () => {
   const cases = [
     ["getStats", [], "/api/stats", "GET"],
@@ -225,4 +288,24 @@ test("existing endpoint method and path contracts", async () => {
     assert.equal(calls[0].url, expectedPath, method);
     assert.equal(calls[0].options.method, expectedMethod, method);
   }
+});
+
+test("updatePaperStatus sends POST with status only", async () => {
+  const calls = installFetch(() => jsonResponse({ success: true, paper_id: 7, status: "reading" }));
+
+  await api.updatePaperStatus(7, "reading");
+
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].url, "/api/papers/7/status");
+  assert.equal(calls[0].options.method, "POST");
+  assert.deepEqual(JSON.parse(calls[0].options.body), { status: "reading" });
+});
+
+test("updatePaperStatus encodes paper ID safely in URL", async () => {
+  const calls = installFetch(() => jsonResponse({ success: true }));
+
+  await api.updatePaperStatus("42/7", "archived");
+
+  assert.equal(calls[0].url, "/api/papers/42%2F7/status");
+  assert.deepEqual(JSON.parse(calls[0].options.body), { status: "archived" });
 });

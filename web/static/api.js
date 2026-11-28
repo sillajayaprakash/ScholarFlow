@@ -220,10 +220,16 @@
     },
 
     /** POST /api/workflows/brief */
-    runWeeklyBrief(options = {}) {
+    runWeeklyBrief(payload = {}, options = {}) {
+      const body = {};
+      if (payload && typeof payload === "object") {
+        if (payload.week_start !== undefined) body.week_start = payload.week_start;
+        if (payload.week_end !== undefined) body.week_end = payload.week_end;
+      }
       return request("/api/workflows/brief", {
         ...options,
         method: "POST",
+        ...(Object.keys(body).length ? { body } : {}),
       });
     },
 
@@ -275,10 +281,14 @@
 
     /** POST /api/reading-plans/<id>/status */
     updateReadingPlanStatus(planId, status, options = {}) {
+      const body = { status };
+      if (options.progress_percent !== undefined) body.progress_percent = options.progress_percent;
+      if (options.notes !== undefined) body.notes = options.notes;
+      const { progress_percent, notes, ...requestOptions } = options;
       return request(`/api/reading-plans/${encodePathId(planId)}/status`, {
-        ...options,
+        ...requestOptions,
         method: "POST",
-        body: { status },
+        body,
       });
     },
   };

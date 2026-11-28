@@ -835,8 +835,9 @@
     const mins = typeof plan.estimated_minutes === "number" ? `${plan.estimated_minutes} min est.` : "Estimate unavailable";
     actions.appendChild(make("span", "font-label-sm text-label-sm text-outline", mins));
 
+    let statusSelect = null;
     if (isPositiveInt(plan.plan_id)) {
-      const statusSelect = make("select", "bg-surface-container text-on-surface font-label-sm text-label-sm p-1.5 rounded-lg focus:outline-none focus:bg-surface-container-high");
+      statusSelect = make("select", "bg-surface-container text-on-surface font-label-sm text-label-sm p-1.5 rounded-lg focus:outline-none focus:bg-surface-container-high");
       statusSelect.id = `planner-status-${plan.plan_id}`;
       statusSelect.setAttribute("data-plan-id", String(plan.plan_id));
       for (const [value, label] of [["pending", "Not Started"], ["in_progress", "In Progress"], ["completed", "Completed"]]) {
@@ -863,6 +864,53 @@
     }
     bottom.appendChild(actions);
     content.appendChild(bottom);
+
+    if (isPositiveInt(plan.plan_id)) {
+      const editor = make("div", "flex flex-col sm:flex-row sm:items-center gap-space-sm pt-2 mt-2 border-t border-outline-variant/30");
+
+      const progressWrap = make("div", "flex items-center gap-2 flex-shrink-0");
+      progressWrap.appendChild(make("label", "font-label-sm text-label-sm text-outline", "Progress"));
+      const progressInput = make("input", "w-16 bg-surface-container-lowest text-on-surface font-label-sm text-label-sm p-1.5 rounded-lg focus:outline-none focus:bg-surface-container");
+      progressInput.id = `planner-progress-${plan.plan_id}`;
+      progressInput.type = "number";
+      progressInput.min = "0";
+      progressInput.max = "100";
+      progressInput.step = "1";
+      progressInput.placeholder = "0-100";
+      progressInput.value = typeof plan.progress_percent === "number" ? String(plan.progress_percent) : "";
+      if (state.updatingPlanId === plan.plan_id) progressInput.disabled = true;
+      progressWrap.appendChild(progressInput);
+      editor.appendChild(progressWrap);
+
+      const notesWrap = make("div", "flex items-center gap-2 flex-1 min-w-0");
+      notesWrap.appendChild(make("label", "font-label-sm text-label-sm text-outline", "Notes"));
+      const notesInput = make("input", "w-full bg-surface-container-lowest text-on-surface font-body-sm text-body-sm p-1.5 rounded-lg focus:outline-none focus:bg-surface-container");
+      notesInput.id = `planner-notes-${plan.plan_id}`;
+      notesInput.type = "text";
+      notesInput.placeholder = "Optional notes";
+      notesInput.value = typeof plan.notes === "string" ? plan.notes : "";
+      if (state.updatingPlanId === plan.plan_id) notesInput.disabled = true;
+      notesWrap.appendChild(notesInput);
+      editor.appendChild(notesWrap);
+
+      const saveBtn = make("button", "px-3 py-1.5 rounded-lg bg-surface-container text-primary font-label-sm text-label-sm font-medium hover:bg-surface-container-high flex-shrink-0", "Save");
+      saveBtn.type = "button";
+      if (state.updatingPlanId === plan.plan_id) saveBtn.disabled = true;
+      saveBtn.addEventListener("click", () => {
+        const rawProgress = String(progressInput.value == null ? "" : progressInput.value).trim();
+        const progressValue = rawProgress === "" ? undefined : rawProgress;
+        const existingNotes = typeof plan.notes === "string" ? plan.notes : "";
+        const currentNotes = String(notesInput.value == null ? "" : notesInput.value);
+        const notesValue = currentNotes === existingNotes ? undefined : currentNotes;
+        const currentStatus = statusSelect && statusSelect.value
+          ? statusSelect.value
+          : (STATUS_LABELS[plan.plan_status] ? plan.plan_status : "pending");
+        return updatePlanStatus(plan.plan_id, currentStatus, progressValue, notesValue);
+      });
+      editor.appendChild(saveBtn);
+      content.appendChild(editor);
+    }
+
     body.appendChild(content);
     card.appendChild(body);
     return card;
@@ -1051,11 +1099,38 @@
     }
   }
 
-  async function updatePlanStatus(planId, status) {
+  async function updatePlanStatus(planId, status, progressPercent = undefined, notes = undefined) {
     if (state.updatingPlanId !== null) return { ok: false, duplicate: true };
     if (!isPositiveInt(planId)) return { ok: false };
     if (!["pending", "in_progress", "completed"].includes(status)) {
       state.createError = { message: "status must be one of pending, in_progress, completed." };
+      state.createSuccess = null;
+      renderCreateFeedback();
+      return { ok: false };
+    }
+    let normalizedProgress;
+    if (progressPercent !== undefined) {
+      let pct = progressPercent;
+      if (typeof pct === "string") {
+        const trimmed = pct.trim();
+        if (!/^\d+$/.test(trimmed)) {
+          state.createError = { message: "progress must be an integer between 0 and 100." };
+          state.createSuccess = null;
+          renderCreateFeedback();
+          return { ok: false };
+        }
+        pct = Number(trimmed);
+      }
+      if (typeof pct !== "number" || !Number.isInteger(pct) || pct < 0 || pct > 100) {
+        state.createError = { message: "progress must be an integer between 0 and 100." };
+        state.createSuccess = null;
+        renderCreateFeedback();
+        return { ok: false };
+      }
+      normalizedProgress = pct;
+    }
+    if (notes !== undefined && (typeof notes !== "string" || notes.length > 5000)) {
+      state.createError = { message: "notes must be a string of at most 5000 characters." };
       state.createSuccess = null;
       renderCreateFeedback();
       return { ok: false };
@@ -1066,7 +1141,10 @@
     renderCreateFeedback();
     renderTasks();
     try {
-      await api.updateReadingPlanStatus(planId, status);
+      const updateOptions = {};
+      if (normalizedProgress !== undefined) updateOptions.progress_percent = normalizedProgress;
+      if (notes !== undefined) updateOptions.notes = notes;
+      await api.updateReadingPlanStatus(planId, status, updateOptions);
       emitEvent("plans:changed");
       await loadPlans();
       return { ok: true };

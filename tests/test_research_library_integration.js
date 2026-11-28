@@ -190,6 +190,23 @@ test("papers and derived library data render successfully", async () => {
   assert.match(h.element("stat-loaded-note").textContent, /max 100/);
 });
 
+test("supported and protected paper statuses render clear library labels", () => {
+  const h = setup(apiMock());
+  const papers = [
+    paper({ id: 1, status: "unread" }),
+    paper({ id: 2, status: "reading" }),
+    paper({ id: 3, status: "analyzed" }),
+    paper({ id: 4, status: "archived" }),
+    paper({ id: 5, status: "quarantined" }),
+  ];
+
+  h.window.ScholarFlowResearchLibrary.renderPapers(papers);
+
+  const list = h.element("papers-list");
+  const labels = papers.map((_, index) => list.children[index].children[0].children[0].children[0].textContent);
+  assert.deepEqual(labels, ["Unread", "Reading", "Analyzed", "Archived", "Quarantined"]);
+});
+
 test("search and status filters are sent to the real API contract", async () => {
   const calls = [];
   const h = setup(apiMock({
@@ -377,4 +394,58 @@ test("rendered cards disable unsupported actions", async () => {
   assert.equal(planner.disabled, true);
   assert.equal(remove.disabled, true);
   assert.equal(article.children[0].children[1].children[1].disabled, true);
+});
+
+function makeBus() {
+  const listeners = Object.create(null);
+  return {
+    on(type, handler) {
+      if (!listeners[type]) listeners[type] = [];
+      listeners[type].push(handler);
+      return () => {};
+    },
+    emit(type, detail) {
+      (listeners[type] || []).slice().forEach((handler) => handler(detail || {}));
+    },
+  };
+}
+
+test("external papers:changed refreshes the library but self event does not", async () => {
+  const bus = makeBus();
+  let calls = 0;
+  const h = setup(Object.assign(apiMock({
+    listPapers: async () => {
+      calls += 1;
+      return [paper()];
+    },
+  }), { events: bus }));
+  await h.window.ScholarFlowResearchLibrary.loadPapers();
+  const initial = calls;
+
+  bus.emit("papers:changed", { source: "dashboard" });
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  assert.equal(calls, initial + 1);
+
+  bus.emit("papers:changed", { source: "research_library" });
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  assert.equal(calls, initial + 1);
+});
+
+test("plan and brief events do not reload the library", async () => {
+  const bus = makeBus();
+  let calls = 0;
+  const h = setup(Object.assign(apiMock({
+    listPapers: async () => {
+      calls += 1;
+      return [paper()];
+    },
+  }), { events: bus }));
+  await h.window.ScholarFlowResearchLibrary.loadPapers();
+  const initial = calls;
+
+  bus.emit("plans:changed", { source: "reading_planner" });
+  bus.emit("briefs:changed", { source: "weekly_brief" });
+  await new Promise((resolve) => setTimeout(resolve, 0));
+
+  assert.equal(calls, initial);
 });

@@ -13,6 +13,7 @@ import threading
 import unittest
 from http.server import ThreadingHTTPServer
 from unittest import mock
+from datetime import datetime
 
 _TEMP_DIR = tempfile.mkdtemp(prefix="scholarflow_stage3b_")
 os.environ["DATABASE_PATH"] = os.path.join(_TEMP_DIR, "stage3b.db")
@@ -180,6 +181,112 @@ class Stage3BServerTests(unittest.TestCase):
         )
         self.assert_error(response, "invalid_boolean")
 
+    def test_10f_reading_plan_creation_defaults_to_current_date(self):
+        paper_id = sf.repo.insert_paper(
+            title="Default Date Plan",
+            authors="Tester",
+            abstract="Abstract.",
+            arxiv_id="2502.88888",
+            source="arxiv",
+        )
+        response = self.request(
+            "POST",
+            "/api/reading-plans",
+            body={"paper_id": paper_id, "priority": "medium"},
+        )
+        self.assertEqual(response[0], 200)
+        payload = json.loads(response[2])
+        self.assertEqual(payload["scheduled_date"], datetime.now().date().isoformat())
+
+    def test_10g_reading_plan_creation_preserves_explicit_date(self):
+        paper_id = sf.repo.insert_paper(
+            title="Explicit Date Plan",
+            authors="Tester",
+            abstract="Abstract.",
+            arxiv_id="2502.88887",
+            source="arxiv",
+        )
+        response = self.request(
+            "POST",
+            "/api/reading-plans",
+            body={"paper_id": paper_id, "scheduled_date": "2026-06-15", "priority": "medium"},
+        )
+        self.assertEqual(response[0], 200)
+        payload = json.loads(response[2])
+        self.assertEqual(payload["scheduled_date"], "2026-06-15")
+
+    def test_10h_reading_plan_creation_date_format_valid(self):
+        paper_id = sf.repo.insert_paper(
+            title="Date Format Plan",
+            authors="Tester",
+            abstract="Abstract.",
+            arxiv_id="2502.88886",
+            source="arxiv",
+        )
+        response = self.request(
+            "POST",
+            "/api/reading-plans",
+            body={"paper_id": paper_id},
+        )
+        self.assertEqual(response[0], 200)
+        payload = json.loads(response[2])
+        date_str = payload["scheduled_date"]
+        datetime.strptime(date_str, "%Y-%m-%d")
+
+    def test_10b_favorite_existing_paper_success(self):
+        paper_id = sf.repo.insert_paper(
+            title="Favorite Test Paper",
+            authors="Tester",
+            abstract="Abstract.",
+            arxiv_id="2502.99999",
+            source="arxiv",
+        )
+        response = self.request(
+            "POST",
+            f"/api/papers/{paper_id}/favorite",
+            body={"is_favorite": True},
+        )
+        self.assertEqual(response[0], 200)
+        payload = json.loads(response[2])
+        self.assertEqual(payload["success"], True)
+        self.assertEqual(payload["is_favorite"], True)
+
+    def test_10c_unfavorite_existing_paper_success(self):
+        paper_id = sf.repo.insert_paper(
+            title="Unfavorite Test Paper",
+            authors="Tester",
+            abstract="Abstract.",
+            arxiv_id="2502.99998",
+            source="arxiv",
+        )
+        response = self.request(
+            "POST",
+            f"/api/papers/{paper_id}/favorite",
+            body={"is_favorite": False},
+        )
+        self.assertEqual(response[0], 200)
+        payload = json.loads(response[2])
+        self.assertEqual(payload["success"], True)
+        self.assertEqual(payload["is_favorite"], False)
+
+    def test_10d_favorite_nonexistent_paper_returns_404(self):
+        response = self.request(
+            "POST",
+            "/api/papers/999999/favorite",
+            body={"is_favorite": True},
+        )
+        self.assert_error(response, "paper_not_found")
+        self.assertEqual(response[0], 404)
+
+    def test_10e_unfavorite_nonexistent_paper_returns_404(self):
+        response = self.request(
+            "POST",
+            "/api/papers/999999/favorite",
+            body={"is_favorite": False},
+        )
+        self.assert_error(response, "paper_not_found")
+        self.assertEqual(response[0], 404)
+
     def test_11_error_envelope_is_consistent(self):
         responses = [
             self.request("GET", "/api/papers/not-an-int"),
@@ -243,7 +350,7 @@ class Stage3BServerTests(unittest.TestCase):
         self.assertEqual(response[0], 200)
 
     def test_18_unexpected_exception_returns_safe_500(self):
-        with mock.patch.object(sf.repo, "list_papers", side_effect=RuntimeError("secret /private/path")):
+        with mock.patch.object(sf.repo, "count_papers", side_effect=RuntimeError("secret /private/path")):
             status, _headers, raw = self.request("GET", "/api/stats")
         self.assertEqual(status, 500)
         payload = json.loads(raw)
@@ -251,6 +358,66 @@ class Stage3BServerTests(unittest.TestCase):
         self.assertNotIn("secret", raw)
         self.assertNotIn("/private/path", raw)
         self.assertNotIn("Traceback", raw)
+
+    @staticmethod
+    def _completed_metrics():
+        metrics = mock.Mock()
+        metrics.status.value = "COMPLETED"
+        metrics.errors_encountered = []
+        return metrics
+
+    def test_19_brief_without_dates_uses_backend_defaults(self):
+        with mock.patch.object(
+            sf.GLOBAL_ORCHESTRATOR,
+            "run_weekly_brief_workflow",
+            return_value=self._completed_metrics(),
+        ) as run:
+            response = self.request("POST", "/api/workflows/brief", body={})
+        self.assertEqual(response[0], 200)
+        run.assert_called_once_with(week_start=None, week_end=None)
+
+    def test_20_brief_forwards_inclusive_date_range(self):
+        with mock.patch.object(
+            sf.GLOBAL_ORCHESTRATOR,
+            "run_weekly_brief_workflow",
+            return_value=self._completed_metrics(),
+        ) as run:
+            response = self.request(
+                "POST",
+                "/api/workflows/brief",
+                body={"week_start": "2026-11-17", "week_end": "2026-11-23"},
+            )
+        self.assertEqual(response[0], 200)
+        run.assert_called_once_with(week_start="2026-11-17", week_end="2026-11-23")
+
+    def test_21_brief_accepts_one_date_for_existing_default_semantics(self):
+        with mock.patch.object(
+            sf.GLOBAL_ORCHESTRATOR,
+            "run_weekly_brief_workflow",
+            return_value=self._completed_metrics(),
+        ) as run:
+            response = self.request(
+                "POST",
+                "/api/workflows/brief",
+                body={"week_start": "2026-11-17"},
+            )
+        self.assertEqual(response[0], 200)
+        run.assert_called_once_with(week_start="2026-11-17", week_end=None)
+
+    def test_22_brief_rejects_invalid_dates_and_reversed_range(self):
+        response = self.request(
+            "POST",
+            "/api/workflows/brief",
+            body={"week_start": "11/17/2026", "week_end": "2026-11-23"},
+        )
+        self.assert_error(response, "invalid_date")
+
+        response = self.request(
+            "POST",
+            "/api/workflows/brief",
+            body={"week_start": "2026-11-24", "week_end": "2026-11-23"},
+        )
+        self.assert_error(response, "invalid_date_range")
 
 
 def payload_code(response):

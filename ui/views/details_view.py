@@ -11,6 +11,7 @@ Features:
 import os
 import html
 import streamlit as st
+from datetime import datetime
 import db.repository as repo
 from agent.controller import SafetyController
 from agent.orchestrator import ScholarOrchestrator
@@ -183,7 +184,7 @@ def render_details_view(orchestrator: ScholarOrchestrator, controller: SafetyCon
         else:
             repo.create_reading_plan(
                 paper_id=paper["id"],
-                scheduled_date="2026-12-01",
+                scheduled_date=datetime.now().date().isoformat(),
                 priority="medium",
                 notes=notes_text,
             )

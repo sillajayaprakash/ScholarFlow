@@ -426,6 +426,24 @@ test("failed discovery does not emit papers:changed", async () => {
   assert.equal(emitted, 0);
 });
 
+test("self papers:changed does not trigger a duplicate refresh", async () => {
+  const bus = makeBus();
+  let calls = 0;
+  const h = setup(Object.assign(apiMock({
+    listPapers: async () => {
+      calls += 1;
+      return [];
+    },
+  }), { events: bus }));
+  await h.window.ScholarFlowLiteratureWatch.loadPapers();
+  const initial = calls;
+
+  bus.emit("papers:changed", { source: "literature_watch" });
+  await new Promise((resolve) => setTimeout(resolve, 0));
+
+  assert.equal(calls, initial);
+});
+
 test("literature watch has data-preinit gating hooks on data sections", () => {
   assert.ok(html.includes('id="topics-grid" data-preinit="true"'));
   assert.ok(html.includes('id="papers-list" data-preinit="true"'));

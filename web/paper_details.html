@@ -49,6 +49,7 @@
 <span class="material-symbols-outlined text-[16px] text-outline" id="markReadIcon">check_circle</span>
 <span id="markReadText">Mark as Read</span>
 </button>
+<select class="px-space-sm py-1.5 rounded-lg bg-surface-container-high hover:bg-surface-variant text-on-surface font-body-sm text-body-sm transition-colors" id="paper-status-select" aria-label="Paper status" title="Update paper status"></select>
 <button class="flex items-center gap-1.5 px-space-sm py-1.5 rounded-lg bg-surface-container-high hover:bg-surface-variant text-on-surface font-body-sm text-body-sm transition-colors" id="cite-btn" onclick="document.getElementById('bibtex-container').scrollIntoView({behavior:'smooth'})">
 <span class="material-symbols-outlined text-[16px] text-outline">format_quote</span>
 <span>Cite</span>
@@ -819,6 +820,14 @@ Key question: Will the tactician value function hold under unbounded existential
 
   const api = window.ScholarFlowAPI;
   const state = { paper: null, loading: false, analyzing: false, favoriting: false, markingRead: false };
+  const USER_PAPER_STATUSES = ["unread", "reading", "analyzed", "archived"];
+  const PAPER_STATUS_LABELS = {
+    unread: "Unread",
+    reading: "Reading",
+    analyzed: "Analyzed",
+    archived: "Archived",
+    quarantined: "Quarantined",
+  };
   const SELF = "paper_details";
   const emitEvent = (type, detail) => {
     if (api && api.events && typeof api.events.emit === "function") {
@@ -931,13 +940,44 @@ Key question: Will the tactician value function hold under unbounded existential
     return paper.status !== undefined && paper.status !== null && paper.status !== "unread";
   }
 
+  function renderStatusControl() {
+    const select = byId("paper-status-select");
+    if (!select) return;
+    const paper = state.paper;
+    const current = paper && typeof paper.status === "string" && paper.status ? paper.status : "unread";
+    const isProtected = current === "quarantined";
+    clear(select);
+    const statuses = USER_PAPER_STATUSES.slice();
+    if (!statuses.includes(current)) statuses.push(current);
+    statuses.forEach((status) => {
+      const label = PAPER_STATUS_LABELS[status] || status;
+      const option = make("option", "", status === "quarantined" ? `${label} (protected)` : label);
+      option.value = status;
+      if (status === "quarantined") option.disabled = true;
+      select.appendChild(option);
+    });
+    select.value = current;
+    select.disabled = isProtected || state.markingRead;
+    select.title = isProtected
+      ? "Quarantined papers are protected system state."
+      : "Update paper status";
+    select.setAttribute("data-status", current);
+  }
+
   function renderReadStatus() {
     const paper = state.paper;
     const read = isPaperRead(paper);
     setText("markReadText", read ? "Mark as Unread" : "Mark as Read");
     setText("markReadIcon", read ? "check_circle" : "radio_button_unchecked");
     const button = byId("markReadBtn");
-    if (button) button.title = read ? "Mark as unread" : "Mark as read";
+    const isProtected = !!(paper && paper.status === "quarantined");
+    if (button) {
+      button.title = isProtected
+        ? "Quarantined papers are protected system state."
+        : (read ? "Mark as unread" : "Mark as read");
+      button.disabled = isProtected || state.markingRead;
+    }
+    renderStatusControl();
   }
 
   function renderOpenOriginal() {
@@ -1073,6 +1113,7 @@ Key question: Will the tactician value function hold under unbounded existential
     disableControl("favorite-btn", "Invalid paper ID.");
     disableControl("analyze-btn", "Invalid paper ID.");
     disableControl("markReadBtn", "Invalid paper ID.");
+    disableControl("paper-status-select", "Invalid paper ID.");
   }
 
   function showNotFound() {
@@ -1090,6 +1131,7 @@ Key question: Will the tactician value function hold under unbounded existential
     disableControl("favorite-btn", "Paper not found.");
     disableControl("analyze-btn", "Paper not found.");
     disableControl("markReadBtn", "Paper not found.");
+    disableControl("paper-status-select", "Paper not found.");
   }
 
   function showLoadError(error) {
@@ -1107,6 +1149,7 @@ Key question: Will the tactician value function hold under unbounded existential
     disableControl("favorite-btn", "Paper unavailable.");
     disableControl("analyze-btn", "Paper unavailable.");
     disableControl("markReadBtn", "Paper unavailable.");
+    disableControl("paper-status-select", "Paper unavailable.");
   }
 
   async function loadPaper() {
@@ -1199,6 +1242,10 @@ Key question: Will the tactician value function hold under unbounded existential
 
   async function handleMarkRead() {
     if (!state.paper || state.markingRead) return;
+    if (state.paper.status === "quarantined") {
+      setText("inspector-status-text", "Quarantined paper is protected");
+      return;
+    }
     state.markingRead = true;
     const button = byId("markReadBtn");
     setButtonLoading(button, true);
@@ -1215,7 +1262,48 @@ Key question: Will the tactician value function hold under unbounded existential
       sectionError(byId("analysis-content"), `Status update failed: ${errorText(error)}`, handleMarkRead);
     } finally {
       state.markingRead = false;
-      if (state.paper) setButtonLoading(button, false);
+      if (state.paper) {
+        setButtonLoading(button, false);
+        renderReadStatus();
+      }
+    }
+  }
+
+  async function handleStatusChange(nextStatus) {
+    if (!state.paper || state.markingRead) return { ok: false };
+    if (!USER_PAPER_STATUSES.includes(nextStatus)) {
+      setText("inspector-status-text", "Invalid status");
+      return { ok: false };
+    }
+    if (state.paper.status === "quarantined") {
+      setText("inspector-status-text", "Quarantined paper is protected");
+      return { ok: false };
+    }
+    if (state.paper.status === nextStatus) return { ok: true };
+    state.markingRead = true;
+    const select = byId("paper-status-select");
+    const button = byId("markReadBtn");
+    setButtonLoading(select, true);
+    setButtonLoading(button, true);
+    try {
+      const result = await api.updatePaperStatus(state.paper.id, nextStatus);
+      if (!result || result.success !== true) throw new Error("Status update did not succeed.");
+      state.paper.status = result.status || nextStatus;
+      renderReadStatus();
+      setText("inspector-status-text", `Status: ${PAPER_STATUS_LABELS[state.paper.status] || state.paper.status}`);
+      emitEvent("papers:changed");
+      return { ok: true };
+    } catch (error) {
+      setText("inspector-status-text", "Status update failed");
+      sectionError(byId("analysis-content"), `Status update failed: ${errorText(error)}`, () => handleStatusChange(nextStatus));
+      return { ok: false };
+    } finally {
+      state.markingRead = false;
+      if (state.paper) {
+        setButtonLoading(select, false);
+        setButtonLoading(button, false);
+        renderReadStatus();
+      }
     }
   }
 
@@ -1260,6 +1348,8 @@ Key question: Will the tactician value function hold under unbounded existential
   if (favoriteButton) favoriteButton.addEventListener("click", handleFavorite);
   const markReadButton = byId("markReadBtn");
   if (markReadButton) markReadButton.addEventListener("click", handleMarkRead);
+  const statusSelect = byId("paper-status-select");
+  if (statusSelect) statusSelect.addEventListener("change", (event) => handleStatusChange(event && event.target ? event.target.value : statusSelect.value));
   const reloadFromEvent = (detail) => {
     if (detail && detail.source === SELF) return;
     loadPaper();
@@ -1272,6 +1362,7 @@ Key question: Will the tactician value function hold under unbounded existential
     analyze: handleAnalyze,
     favorite: handleFavorite,
     markRead: handleMarkRead,
+    setStatus: handleStatusChange,
     renderPaper,
     state,
   };
