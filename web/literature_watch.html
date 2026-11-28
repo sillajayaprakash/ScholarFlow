@@ -1,0 +1,901 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0" name="viewport"/><meta content="web_dashboard" name="shell-type"/><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet"/><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/><style>@layer base{html,body{margin:0;padding:0;}body{overscroll-behavior:none;}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config={darkMode:"class",theme:{extend:{colors:{"primary-fixed":"#e1e0ff","secondary":"#4fdbc8","on-tertiary":"#00344d","on-primary-fixed":"#07006c","surface":"#0f131d","surface-container-lowest":"#0a0e18","tertiary-container":"#009ada","on-secondary-fixed-variant":"#005048","tertiary":"#89ceff","on-error":"#690005","on-error-container":"#ffdad6","surface-variant":"#313540","background":"#0f131d","on-secondary-fixed":"#00201c","error-container":"#93000a","surface-container-high":"#262a35","primary-container":"#8083ff","secondary-container":"#04b4a2","primary":"#c0c1ff","on-surface-variant":"#c7c4d7","inverse-primary":"#494bd6","on-tertiary-fixed":"#001e2f","on-tertiary-fixed-variant":"#004c6e","on-secondary":"#003731","on-tertiary-container":"#002d43","surface-container-highest":"#313540","primary-fixed-dim":"#c0c1ff","on-primary":"#1000a9","on-background":"#dfe2f1","inverse-surface":"#dfe2f1","secondary-fixed-dim":"#4fdbc8","surface-tint":"#c0c1ff","outline":"#908fa0","tertiary-fixed":"#c9e6ff","error":"#ffb4ab","tertiary-fixed-dim":"#89ceff","on-primary-fixed-variant":"#2f2ebe","surface-bright":"#353944","on-secondary-container":"#003f38","secondary-fixed":"#71f8e4","inverse-on-surface":"#2c303b","outline-variant":"#464554","surface-container":"#1c1f2a","surface-dim":"#0f131d","on-primary-container":"#0d0096","on-surface":"#dfe2f1","surface-container-low":"#171b26"},borderRadius:{DEFAULT:"0.125rem",lg:"0.25rem",xl:"0.5rem",full:"0.75rem"},spacing:{"gutter-mobile":"0.75rem","space-md":"1rem",margin:"1.5rem","margin-mobile":"1rem","space-xl":"2.5rem",gutter:"1.25rem","space-lg":"1.5rem","space-sm":"0.5rem","space-xs":"0.25rem"},fontFamily:{"display-lg-mobile":["Inter"],"body-sm":["Inter"],"headline-sm":["Inter"],"headline-lg":["Inter"],"body-lg":["Inter"],"body-md":["Inter"],"label-lg":["JetBrains Mono"],"label-sm":["JetBrains Mono"],"display-lg":["Inter"],"headline-md":["Inter"],"label-md":["JetBrains Mono"]},fontSize:{"display-lg-mobile":["30px",{lineHeight:"38px",letterSpacing:"-0.015em",fontWeight:"600"}],"body-sm":["13px",{lineHeight:"20px",fontWeight:"400"}],"headline-sm":["18px",{lineHeight:"26px",fontWeight:"500"}],"headline-lg":["28px",{lineHeight:"36px",letterSpacing:"-0.015em",fontWeight:"600"}],"body-lg":["16px",{lineHeight:"26px",fontWeight:"400"}],"body-md":["14px",{lineHeight:"22px",fontWeight:"400"}],"label-lg":["13px",{lineHeight:"18px",letterSpacing:"-0.01em",fontWeight:"500"}],"label-sm":["11px",{lineHeight:"14px",fontWeight:"400"}],"display-lg":["40px",{lineHeight:"48px",letterSpacing:"-0.02em",fontWeight:"600"}],"headline-md":["22px",{lineHeight:"30px",letterSpacing:"-0.01em",fontWeight:"600"}],"label-md":["12px",{lineHeight:"16px",fontWeight:"400"}]}}}};</script></head><body class="bg-background font-body-md text-on-surface antialiased"><aside class="fixed left-0 top-0 h-full w-64 bg-surface-container-low z-50 flex flex-col justify-between shadow-[0_1px_8px_rgba(0,0,0,0.04)]"><div class="flex flex-col"><div class="h-16 px-space-lg flex items-center gap-space-sm"><img alt="ScholarFlow Logo" class="h-8 w-auto object-contain" src="https://lh3.googleusercontent.com/aida-public/AB6AXuAOGX5JGHaeLg97nQb957ajlXiTYV1_YiR4OIvmSe1I2IWpq4_TDJhJ6Unhqxx8IwVJMtZQoYSL71kxYRQAiU9Tf3sYSjijT80g6byBmhcG62ouyCWFW07WBZFtygddtoTzptva9UCBVNGLlw20JuRMheYGUcrgwpwZbcePW4Zi3QkoHdADnnwKNq0GJiOtSdRGZrWg8nRPwdfTcCw9mo-JhR-t7a0sXGmiiAG2bbmP"/><span class="font-headline-sm text-headline-sm text-on-surface tracking-tight font-semibold">ScholarFlow</span></div><div class="px-space-md py-space-xs"><div class="px-space-sm py-space-xs font-label-sm text-label-sm text-outline uppercase tracking-wider">Research Core</div></div><nav class="flex flex-col gap-space-xs px-space-md" data-active-classes="bg-primary-container text-on-primary-container font-medium shadow-sm"><a class="flex items-center gap-space-sm px-space-md py-space-sm rounded-lg font-body-md text-body-md text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-all" data-path="dashboard" href="#"><span>Dashboard</span></a><a aria-current="page" class="flex items-center gap-space-sm px-space-md py-space-sm rounded-lg bg-primary-container text-on-primary-container font-medium shadow-sm" data-path="literature-watch" href="#"><span>Literature Watch</span></a><a class="flex items-center gap-space-sm px-space-md py-space-sm rounded-lg font-body-md text-body-md text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-all" data-path="research-library" href="#"><span>Research Library</span></a><a class="flex items-center gap-space-sm px-space-md py-space-sm rounded-lg font-body-md text-body-md text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-all" data-path="reading-planner" href="#"><span>Reading Planner</span></a><a class="flex items-center gap-space-sm px-space-md py-space-sm rounded-lg font-body-md text-body-md text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-all" data-path="weekly-brief" href="#"><span>Weekly Brief</span></a><a class="flex items-center gap-space-sm px-space-md py-space-sm rounded-lg font-body-md text-body-md text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-all" data-path="agent-monitor" href="#"><span>Agent Monitor</span></a></nav></div><div class="p-space-md flex flex-col gap-space-xs"><nav class="flex flex-col gap-space-xs" data-active-classes="bg-primary-container text-on-primary-container font-medium"><a class="flex items-center gap-space-sm px-space-md py-space-sm rounded-lg font-body-md text-body-md text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-all" data-path="documentation" href="#"><span>Documentation</span></a><a class="flex items-center gap-space-sm px-space-md py-space-sm rounded-lg font-body-md text-body-md text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-all" data-path="settings" href="#"><span>Settings</span></a></nav><div class="mt-space-sm px-space-md py-space-sm bg-surface-container rounded-lg flex items-center justify-between"><div class="flex items-center gap-space-xs"><span class="w-2 h-2 rounded-full bg-secondary animate-pulse"></span><span class="font-label-sm text-label-sm text-on-surface">Engine: v4.2</span></div><span class="font-label-sm text-label-sm text-secondary px-space-xs bg-secondary/10 rounded">Active</span></div></div></aside><div class="pl-64 flex flex-col min-h-screen"><header class="fixed top-0 left-64 right-0 h-16 bg-surface/85 backdrop-blur-xl z-40 px-space-lg flex items-center justify-between shadow-[0_1px_8px_rgba(0,0,0,0.04)]"><div class="flex items-center gap-space-md"><div class="flex items-center gap-space-xs px-space-sm py-space-xs rounded-full bg-surface-container"><span class="w-2 h-2 rounded-full bg-secondary"></span><span class="font-label-sm text-label-sm text-on-surface-variant">Autonomous Co-Pilot Idle</span></div></div><div class="flex-1 max-w-xl mx-space-lg"><div class="relative flex items-center w-full"><span class="material-symbols-outlined absolute left-space-md text-outline text-[18px]">search</span><input class="w-full bg-surface-container-high text-on-surface placeholder:text-outline pl-10 pr-20 py-space-xs rounded-xl font-body-md text-body-md focus:outline-none focus:bg-surface-variant transition-colors" placeholder="Search papers, citations, hypotheses, authors..." type="text"/><div class="absolute right-space-sm flex items-center gap-space-xs pointer-events-none"><kbd class="font-label-sm text-label-sm text-on-surface-variant bg-surface-container px-space-xs py-0.5 rounded border border-outline-variant/30">⌘</kbd><kbd class="font-label-sm text-label-sm text-on-surface-variant bg-surface-container px-space-xs py-0.5 rounded border border-outline-variant/30">K</kbd></div></div></div><div class="flex items-center gap-space-md"><div class="flex items-center gap-space-xs"><button class="p-space-xs rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-all flex items-center justify-center" type="button"><span class="material-symbols-outlined text-[20px]">add_circle</span></button><button class="relative p-space-xs rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-all flex items-center justify-center" type="button"><span class="material-symbols-outlined text-[20px]">notifications</span><span class="absolute top-1.5 right-1.5 w-2 h-2 bg-primary rounded-full"></span></button></div><div class="h-6 w-px bg-outline-variant/20"></div><div class="flex items-center gap-space-sm"><img alt="Profile" class="w-8 h-8 rounded-full object-cover" src="https://lh3.googleusercontent.com/aida-public/AB6AXuAoKLqlFyYV9FCDDC4AeQCJlvXjLKdYTpXBRoX6JoaMZ3_dPmxPdaVMC0aueyGkyMmJ5SkjNimnhTBHfYThui4fIabKY-MeYpKcvVKgw4nguecZz8YmHHISPa4bVmMgl96dQD8iXQlwACYkDvisTTiAWG3H1sUrGb730ev0OAdFE-IY5oP1O602me9PZG-XdkefSC7UaB0SiZtVEZicU7vdQqjHfrgYUniwJoYSZI0V"/><div class="hidden xl:flex flex-col"><span class="font-body-sm text-body-sm font-medium text-on-surface leading-tight">Dr. Elena Vance</span><span class="font-label-sm text-label-sm text-outline leading-tight">Lead Investigator</span></div></div></div></header><main class="w-full pt-16 bg-background flex-1 px-space-lg py-space-lg"><div class="flex flex-col w-full text-on-surface">
+<!-- PAGE HEADER & ACTION CONTROLS -->
+<div class="flex flex-col lg:flex-row lg:items-center justify-between gap-space-md mb-space-lg">
+<div class="flex flex-col gap-space-xs">
+<div class="flex items-center gap-space-xs">
+<span class="font-label-sm text-label-sm uppercase tracking-wider text-secondary">Autonomous Pre-print Pipeline</span>
+<span class="text-outline-variant/40">•</span>
+<span class="font-label-sm text-label-sm text-outline">Harvest Cycle: Delta 24h</span>
+</div>
+<h1 class="font-display-lg text-display-lg tracking-tight font-semibold text-on-surface">Literature Watch</h1>
+<p class="font-body-md text-body-md text-on-surface-variant max-w-2xl">
+        Monitor research topics and automatically discover new academic preprints across archives using semantic reranking and citation-aware heuristics.
+      </p>
+</div>
+<!-- Top Action Buttons -->
+<div class="flex items-center gap-space-sm shrink-0">
+<button class="group flex items-center gap-space-xs px-space-md py-space-sm rounded-lg bg-surface-container hover:bg-surface-container-high text-on-surface transition-all active:scale-[0.98]" id="scanNowBtn" type="button">
+<span class="material-symbols-outlined text-[18px] text-secondary group-hover:rotate-180 transition-transform duration-500">sync</span>
+<span class="font-label-lg text-label-lg font-medium">Scan Now</span>
+</button>
+<button class="flex items-center gap-space-xs px-space-md py-space-sm rounded-lg bg-primary-container text-on-primary-container font-medium hover:brightness-110 shadow-sm transition-all active:scale-[0.98]" id="openModalBtn" type="button">
+<span class="material-symbols-outlined text-[20px]">add</span>
+<span class="font-body-md text-body-md font-medium">Add Topic</span>
+</button>
+</div>
+</div>
+<!-- MONITORING OVERVIEW (3 COMPACT KPI STAT CARDS) -->
+<div class="grid grid-cols-1 md:grid-cols-3 gap-space-md mb-space-lg">
+<!-- Stat 1 -->
+<div class="p-space-md rounded-xl bg-surface-container-low flex flex-col justify-between">
+<div class="flex items-start justify-between mb-space-sm">
+<span class="font-label-md text-label-md text-on-surface-variant">Monitored Topics</span>
+<span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-secondary/10 text-secondary font-label-sm text-label-sm">
+<span class="w-1.5 h-1.5 rounded-full bg-secondary"></span>
+          All synced
+        </span>
+</div>
+<div class="flex items-baseline gap-space-sm">
+<span class="font-display-lg text-display-lg font-bold tracking-tight text-on-surface">6</span>
+<span class="font-label-md text-label-md text-outline">Topics</span>
+</div>
+<div class="mt-space-xs flex items-center gap-space-xs text-on-surface-variant font-body-sm text-body-sm">
+<span class="material-symbols-outlined text-[15px] text-secondary">memory</span>
+<span>Active semantic crawling enabled</span>
+</div>
+</div>
+<!-- Stat 2 -->
+<div class="p-space-md rounded-xl bg-surface-container-low flex flex-col justify-between">
+<div class="flex items-start justify-between mb-space-sm">
+<span class="font-label-md text-label-md text-on-surface-variant">New Papers This Week</span>
+<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-secondary-container/15 text-secondary font-label-sm text-label-sm">
+<span class="material-symbols-outlined text-[13px]">trending_up</span>
+          +14 vs last week
+        </span>
+</div>
+<div class="flex items-baseline gap-space-sm">
+<span class="font-display-lg text-display-lg font-bold tracking-tight text-on-surface">38</span>
+<span class="font-label-md text-label-md text-outline">Preprints</span>
+</div>
+<div class="mt-space-xs flex items-center gap-space-xs text-on-surface-variant font-body-sm text-body-sm">
+<span class="material-symbols-outlined text-[15px] text-tertiary">verified</span>
+<span>92% passed strict threshold (≥0.80)</span>
+</div>
+</div>
+<!-- Stat 3 -->
+<div class="p-space-md rounded-xl bg-surface-container-low flex flex-col justify-between">
+<div class="flex items-start justify-between mb-space-sm">
+<span class="font-label-md text-label-md text-on-surface-variant">Last Scan Execution</span>
+<span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-surface-container text-on-surface font-label-sm text-label-sm">
+<span class="w-1.5 h-1.5 rounded-full bg-secondary animate-pulse"></span>
+          Completed
+        </span>
+</div>
+<div class="flex items-baseline gap-space-sm">
+<span class="font-headline-lg text-headline-lg font-bold tracking-tight text-on-surface">14m ago</span>
+</div>
+<div class="mt-space-xs flex items-center gap-space-xs text-on-surface-variant font-body-sm text-body-sm">
+<span class="material-symbols-outlined text-[15px] text-secondary">check_circle</span>
+<span>Zero parse errors across arXiv clusters</span>
+</div>
+</div>
+</div>
+<!-- SCAN DIAGNOSTIC NOTIFICATION (COLLAPSIBLE / DISMISSIBLE) -->
+<div class="p-space-sm px-space-md rounded-lg bg-surface-container-low flex items-center justify-between gap-space-md mb-space-lg" id="diagnosticBanner">
+<div class="flex items-center gap-space-sm min-w-0">
+<span class="material-symbols-outlined text-tertiary text-[18px] shrink-0">info</span>
+<div class="flex items-center gap-space-xs truncate">
+<span class="font-label-sm text-label-sm font-semibold text-tertiary">Notice:</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant truncate">
+          arXiv API rate limit throttled 2 requests; automatically retried in 45s with exponential backoff. Zero records lost.
+        </span>
+</div>
+</div>
+<div class="flex items-center gap-space-sm shrink-0">
+<span class="font-label-sm text-label-sm text-outline hidden sm:inline">Telemetry Log ID: #9901-d</span>
+<button class="text-outline hover:text-on-surface transition-colors p-1" onclick="document.getElementById('diagnosticBanner').remove()" type="button">
+<span class="material-symbols-outlined text-[16px]">close</span>
+</button>
+</div>
+</div>
+<!-- MAIN 2-COLUMN RESEARCH WORKSPACE -->
+<div class="grid grid-cols-1 xl:grid-cols-12 gap-space-lg items-start">
+<!-- LEFT / PRIMARY CONTENT CANVAS (8 COLUMNS) -->
+<div class="xl:col-span-8 flex flex-col gap-space-xl min-w-0">
+<!-- SECTION 1: CONFIGURED RESEARCH TOPICS -->
+<section class="flex flex-col gap-space-md">
+<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-space-sm">
+<div class="flex items-center gap-space-xs">
+<h2 class="font-headline-sm text-headline-sm font-semibold text-on-surface">Configured Research Topics</h2>
+<span class="px-2 py-0.5 rounded-full bg-surface-container font-label-sm text-label-sm text-primary">6</span>
+</div>
+<div class="flex items-center gap-space-sm">
+<div class="relative">
+<span class="material-symbols-outlined absolute left-2.5 top-1/2 -translate-y-1/2 text-[16px] text-outline">search</span>
+<input class="bg-surface-container text-on-surface placeholder:text-outline text-body-sm pl-8 pr-3 py-1.5 rounded-lg focus:outline-none focus:bg-surface-container-high transition-colors w-40 sm:w-48 font-body-sm" id="topicSearchInput" placeholder="Filter topics..." type="text"/>
+</div>
+<div class="relative">
+<select class="bg-surface-container text-on-surface font-label-sm text-label-sm px-3 py-1.5 rounded-lg focus:outline-none appearance-none pr-8 cursor-pointer">
+<option>Sort: Most Papers</option>
+<option>Sort: Name</option>
+<option>Sort: Recent Check</option>
+</select>
+<span class="material-symbols-outlined absolute right-2 top-1/2 -translate-y-1/2 text-[14px] text-outline pointer-events-none">expand_more</span>
+</div>
+</div>
+</div>
+<!-- 6 Topic Cards Grid -->
+<div class="grid grid-cols-1 md:grid-cols-2 gap-space-md">
+<!-- Card 1: AI Agents -->
+<div class="p-space-md rounded-xl bg-surface-container-low hover:bg-surface-container transition-all flex flex-col justify-between group">
+<div>
+<div class="flex items-start justify-between gap-space-xs mb-space-xs">
+<div class="flex items-center gap-space-xs min-w-0">
+<span class="w-2 h-2 rounded-full bg-secondary shrink-0"></span>
+<h3 class="font-headline-sm text-headline-sm font-medium text-on-surface truncate">AI Agents</h3>
+</div>
+<span class="px-2 py-0.5 rounded bg-secondary/10 text-secondary font-label-sm text-label-sm uppercase tracking-wider shrink-0">Active</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant line-clamp-2 mb-space-sm">
+                Autonomous reasoning loops, tool-use execution, and reflective memory architectures.
+              </p>
+</div>
+<div class="pt-space-sm bg-surface-container/30 rounded-lg p-space-sm flex flex-col gap-space-xs">
+<div class="flex items-center justify-between font-label-sm text-label-sm text-outline">
+<span class="text-tertiary">arXiv [cs.AI, cs.LG]</span>
+<span class="text-on-surface font-semibold">142 papers</span>
+</div>
+<div class="flex items-center justify-between pt-space-xs">
+<span class="font-label-sm text-label-sm text-outline">Checked 14m ago</span>
+<div class="flex items-center gap-1 text-on-surface-variant">
+<button class="p-1 hover:text-on-surface hover:bg-surface-container-high rounded transition-colors" title="Edit Topic" type="button">
+<span class="material-symbols-outlined text-[16px]">edit</span>
+</button>
+<button class="p-1 text-secondary hover:bg-surface-container-high rounded transition-colors" title="Toggle Monitoring" type="button">
+<span class="material-symbols-outlined text-[16px]">toggle_on</span>
+</button>
+<button class="p-1 hover:text-error hover:bg-surface-container-high rounded transition-colors" title="Delete Topic" type="button">
+<span class="material-symbols-outlined text-[16px]">delete</span>
+</button>
+</div>
+</div>
+</div>
+</div>
+<!-- Card 2: Large Language Models -->
+<div class="p-space-md rounded-xl bg-surface-container-low hover:bg-surface-container transition-all flex flex-col justify-between group">
+<div>
+<div class="flex items-start justify-between gap-space-xs mb-space-xs">
+<div class="flex items-center gap-space-xs min-w-0">
+<span class="w-2 h-2 rounded-full bg-secondary shrink-0"></span>
+<h3 class="font-headline-sm text-headline-sm font-medium text-on-surface truncate">Large Language Models</h3>
+</div>
+<span class="px-2 py-0.5 rounded bg-secondary/10 text-secondary font-label-sm text-label-sm uppercase tracking-wider shrink-0">Active</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant line-clamp-2 mb-space-sm">
+                Foundational architectures, parameter-efficient fine-tuning, context scaling, and alignment.
+              </p>
+</div>
+<div class="pt-space-sm bg-surface-container/30 rounded-lg p-space-sm flex flex-col gap-space-xs">
+<div class="flex items-center justify-between font-label-sm text-label-sm text-outline">
+<span class="text-tertiary">arXiv [cs.CL]</span>
+<span class="text-on-surface font-semibold">98 papers</span>
+</div>
+<div class="flex items-center justify-between pt-space-xs">
+<span class="font-label-sm text-label-sm text-outline">Checked 14m ago</span>
+<div class="flex items-center gap-1 text-on-surface-variant">
+<button class="p-1 hover:text-on-surface hover:bg-surface-container-high rounded transition-colors" title="Edit Topic" type="button">
+<span class="material-symbols-outlined text-[16px]">edit</span>
+</button>
+<button class="p-1 text-secondary hover:bg-surface-container-high rounded transition-colors" title="Toggle Monitoring" type="button">
+<span class="material-symbols-outlined text-[16px]">toggle_on</span>
+</button>
+<button class="p-1 hover:text-error hover:bg-surface-container-high rounded transition-colors" title="Delete Topic" type="button">
+<span class="material-symbols-outlined text-[16px]">delete</span>
+</button>
+</div>
+</div>
+</div>
+</div>
+<!-- Card 3: Multi-Agent Systems -->
+<div class="p-space-md rounded-xl bg-surface-container-low hover:bg-surface-container transition-all flex flex-col justify-between group">
+<div>
+<div class="flex items-start justify-between gap-space-xs mb-space-xs">
+<div class="flex items-center gap-space-xs min-w-0">
+<span class="w-2 h-2 rounded-full bg-secondary shrink-0"></span>
+<h3 class="font-headline-sm text-headline-sm font-medium text-on-surface truncate">Multi-Agent Systems</h3>
+</div>
+<span class="px-2 py-0.5 rounded bg-secondary/10 text-secondary font-label-sm text-label-sm uppercase tracking-wider shrink-0">Active</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant line-clamp-2 mb-space-sm">
+                Consensus protocols, collaborative debate, emergent coordination, and decentralized swarms.
+              </p>
+</div>
+<div class="pt-space-sm bg-surface-container/30 rounded-lg p-space-sm flex flex-col gap-space-xs">
+<div class="flex items-center justify-between font-label-sm text-label-sm text-outline">
+<span class="text-tertiary">arXiv [cs.MA]</span>
+<span class="text-on-surface font-semibold">46 papers</span>
+</div>
+<div class="flex items-center justify-between pt-space-xs">
+<span class="font-label-sm text-label-sm text-outline">Checked 28m ago</span>
+<div class="flex items-center gap-1 text-on-surface-variant">
+<button class="p-1 hover:text-on-surface hover:bg-surface-container-high rounded transition-colors" title="Edit Topic" type="button">
+<span class="material-symbols-outlined text-[16px]">edit</span>
+</button>
+<button class="p-1 text-secondary hover:bg-surface-container-high rounded transition-colors" title="Toggle Monitoring" type="button">
+<span class="material-symbols-outlined text-[16px]">toggle_on</span>
+</button>
+<button class="p-1 hover:text-error hover:bg-surface-container-high rounded transition-colors" title="Delete Topic" type="button">
+<span class="material-symbols-outlined text-[16px]">delete</span>
+</button>
+</div>
+</div>
+</div>
+</div>
+<!-- Card 4: Retrieval-Augmented Generation -->
+<div class="p-space-md rounded-xl bg-surface-container-low hover:bg-surface-container transition-all flex flex-col justify-between group">
+<div>
+<div class="flex items-start justify-between gap-space-xs mb-space-xs">
+<div class="flex items-center gap-space-xs min-w-0">
+<span class="w-2 h-2 rounded-full bg-secondary shrink-0"></span>
+<h3 class="font-headline-sm text-headline-sm font-medium text-on-surface truncate">Retrieval-Augmented Gen</h3>
+</div>
+<span class="px-2 py-0.5 rounded bg-secondary/10 text-secondary font-label-sm text-label-sm uppercase tracking-wider shrink-0">Active</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant line-clamp-2 mb-space-sm">
+                Dense retrieval, graph RAG, contextual compression, and vector database indexing.
+              </p>
+</div>
+<div class="pt-space-sm bg-surface-container/30 rounded-lg p-space-sm flex flex-col gap-space-xs">
+<div class="flex items-center justify-between font-label-sm text-label-sm text-outline">
+<span class="text-tertiary">arXiv [cs.IR]</span>
+<span class="text-on-surface font-semibold">61 papers</span>
+</div>
+<div class="flex items-center justify-between pt-space-xs">
+<span class="font-label-sm text-label-sm text-outline">Checked 1h ago</span>
+<div class="flex items-center gap-1 text-on-surface-variant">
+<button class="p-1 hover:text-on-surface hover:bg-surface-container-high rounded transition-colors" title="Edit Topic" type="button">
+<span class="material-symbols-outlined text-[16px]">edit</span>
+</button>
+<button class="p-1 text-secondary hover:bg-surface-container-high rounded transition-colors" title="Toggle Monitoring" type="button">
+<span class="material-symbols-outlined text-[16px]">toggle_on</span>
+</button>
+<button class="p-1 hover:text-error hover:bg-surface-container-high rounded transition-colors" title="Delete Topic" type="button">
+<span class="material-symbols-outlined text-[16px]">delete</span>
+</button>
+</div>
+</div>
+</div>
+</div>
+<!-- Card 5: Autonomous Reasoning -->
+<div class="p-space-md rounded-xl bg-surface-container-low hover:bg-surface-container transition-all flex flex-col justify-between group">
+<div>
+<div class="flex items-start justify-between gap-space-xs mb-space-xs">
+<div class="flex items-center gap-space-xs min-w-0">
+<span class="w-2 h-2 rounded-full bg-secondary shrink-0"></span>
+<h3 class="font-headline-sm text-headline-sm font-medium text-on-surface truncate">Autonomous Reasoning</h3>
+</div>
+<span class="px-2 py-0.5 rounded bg-secondary/10 text-secondary font-label-sm text-label-sm uppercase tracking-wider shrink-0">Active</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant line-clamp-2 mb-space-sm">
+                Formal verification in Lean 4, tree-of-thought search, and self-correcting verifiers.
+              </p>
+</div>
+<div class="pt-space-sm bg-surface-container/30 rounded-lg p-space-sm flex flex-col gap-space-xs">
+<div class="flex items-center justify-between font-label-sm text-label-sm text-outline">
+<span class="text-tertiary">arXiv [cs.LO, cs.AI]</span>
+<span class="text-on-surface font-semibold">33 papers</span>
+</div>
+<div class="flex items-center justify-between pt-space-xs">
+<span class="font-label-sm text-label-sm text-outline">Checked 2h ago</span>
+<div class="flex items-center gap-1 text-on-surface-variant">
+<button class="p-1 hover:text-on-surface hover:bg-surface-container-high rounded transition-colors" title="Edit Topic" type="button">
+<span class="material-symbols-outlined text-[16px]">edit</span>
+</button>
+<button class="p-1 text-secondary hover:bg-surface-container-high rounded transition-colors" title="Toggle Monitoring" type="button">
+<span class="material-symbols-outlined text-[16px]">toggle_on</span>
+</button>
+<button class="p-1 hover:text-error hover:bg-surface-container-high rounded transition-colors" title="Delete Topic" type="button">
+<span class="material-symbols-outlined text-[16px]">delete</span>
+</button>
+</div>
+</div>
+</div>
+</div>
+<!-- Card 6: AI Safety & Alignment (Paused state) -->
+<div class="p-space-md rounded-xl bg-surface-container-low hover:bg-surface-container transition-all flex flex-col justify-between group opacity-85">
+<div>
+<div class="flex items-start justify-between gap-space-xs mb-space-xs">
+<div class="flex items-center gap-space-xs min-w-0">
+<span class="w-2 h-2 rounded-full bg-outline shrink-0"></span>
+<h3 class="font-headline-sm text-headline-sm font-medium text-on-surface truncate">AI Safety &amp; Alignment</h3>
+</div>
+<span class="px-2 py-0.5 rounded bg-surface-variant text-on-surface-variant font-label-sm text-label-sm uppercase tracking-wider shrink-0">Paused</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant line-clamp-2 mb-space-sm">
+                Mechanistic interpretability, scalable oversight, jailbreak mitigation, and RLHF.
+              </p>
+</div>
+<div class="pt-space-sm bg-surface-container/30 rounded-lg p-space-sm flex flex-col gap-space-xs">
+<div class="flex items-center justify-between font-label-sm text-label-sm text-outline">
+<span class="text-tertiary">arXiv [cs.CR, cs.CY]</span>
+<span class="text-on-surface font-semibold">27 papers</span>
+</div>
+<div class="flex items-center justify-between pt-space-xs">
+<span class="font-label-sm text-label-sm text-outline">Checked Yesterday</span>
+<div class="flex items-center gap-1 text-on-surface-variant">
+<button class="p-1 hover:text-on-surface hover:bg-surface-container-high rounded transition-colors" title="Edit Topic" type="button">
+<span class="material-symbols-outlined text-[16px]">edit</span>
+</button>
+<button class="p-1 text-outline hover:text-on-surface hover:bg-surface-container-high rounded transition-colors" title="Toggle Monitoring" type="button">
+<span class="material-symbols-outlined text-[16px]">toggle_off</span>
+</button>
+<button class="p-1 hover:text-error hover:bg-surface-container-high rounded transition-colors" title="Delete Topic" type="button">
+<span class="material-symbols-outlined text-[16px]">delete</span>
+</button>
+</div>
+</div>
+</div>
+</div>
+</div>
+</section>
+<!-- SECTION 2: LIVE CRAWLER RUNTIME DEMO BANNER -->
+<div class="p-space-md rounded-xl bg-surface-container-high flex flex-col sm:flex-row items-center justify-between gap-space-md shadow-sm" id="liveScanningBanner">
+<div class="flex items-center gap-space-md w-full sm:w-auto">
+<div class="w-10 h-10 rounded-lg bg-primary-container/20 flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-primary text-[24px] animate-spin">refresh</span>
+</div>
+<div class="flex flex-col">
+<div class="flex items-center gap-space-xs">
+<span class="font-label-sm text-label-sm font-semibold text-secondary uppercase tracking-wider">Sub-Process Active</span>
+<span class="text-outline-variant/40">•</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant">Harvest Cycle #4102</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface">
+              Agent actively scanning arXiv API for <span class="text-primary font-mono text-[12px] font-medium">'Autonomous Reasoning'</span> (18/42 preprints parsed)
+            </p>
+</div>
+</div>
+<div class="w-full sm:w-48 flex flex-col gap-1.5 shrink-0">
+<div class="flex justify-between font-label-sm text-label-sm text-outline">
+<span>Parsing preprints</span>
+<span class="text-secondary font-mono">42.8%</span>
+</div>
+<div class="w-full bg-surface-container-lowest h-1.5 rounded-full overflow-hidden">
+<div class="bg-secondary h-full rounded-full transition-all duration-300" style="width: 42.8%;"></div>
+</div>
+</div>
+</div>
+<!-- SECTION 3: RECENTLY DISCOVERED PAPERS FEED -->
+<section class="flex flex-col gap-space-md">
+<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-space-sm">
+<div class="flex items-center gap-space-xs">
+<h2 class="font-headline-sm text-headline-sm font-semibold text-on-surface">Recently Discovered Papers</h2>
+<span class="px-2 py-0.5 rounded-full bg-surface-container font-label-sm text-label-sm text-secondary">38 new</span>
+</div>
+<!-- Filter Pills -->
+<div class="flex items-center gap-space-xs flex-wrap">
+<button class="px-space-sm py-1 rounded-lg bg-primary-container text-on-primary-container font-label-sm text-label-sm font-medium shadow-sm" type="button">
+              All Papers (38)
+            </button>
+<button class="px-space-sm py-1 rounded-lg bg-surface-container hover:bg-surface-container-high text-on-surface-variant hover:text-on-surface font-label-sm text-label-sm transition-colors" type="button">
+              Highly Relevant (90%+)
+            </button>
+<button class="px-space-sm py-1 rounded-lg bg-surface-container hover:bg-surface-container-high text-on-surface-variant hover:text-on-surface font-label-sm text-label-sm transition-colors" type="button">
+              Recent (Last 24h)
+            </button>
+<div class="relative">
+<select class="bg-surface-container text-on-surface font-label-sm text-label-sm px-2.5 py-1 rounded-lg focus:outline-none appearance-none pr-6 cursor-pointer">
+<option>Filter by Topic: All</option>
+<option>AI Agents</option>
+<option>Multi-Agent Systems</option>
+<option>RAG</option>
+</select>
+<span class="material-symbols-outlined absolute right-1.5 top-1/2 -translate-y-1/2 text-[14px] text-outline pointer-events-none">expand_more</span>
+</div>
+</div>
+</div>
+<!-- Academic Paper Cards List -->
+<div class="flex flex-col gap-space-md">
+<!-- Card 1 -->
+<article class="p-space-md rounded-xl bg-surface-container-low hover:bg-surface-container transition-all flex flex-col gap-space-sm group">
+<div class="flex items-start justify-between gap-space-md">
+<div class="flex items-center gap-space-xs flex-wrap font-label-sm text-label-sm text-outline">
+<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-secondary/10 text-secondary font-semibold">
+<span class="w-1.5 h-1.5 rounded-full bg-secondary"></span>
+                  98% Match
+                </span>
+<span>•</span>
+<span class="font-mono text-tertiary">arXiv:2502.19041</span>
+<span>•</span>
+<span>Feb 24, 2025</span>
+<span>•</span>
+<span class="text-on-surface-variant font-mono">arXiv [cs.AI]</span>
+<span>•</span>
+<span class="px-1.5 py-0.5 rounded bg-surface-container text-primary font-medium">AI Agents</span>
+</div>
+<div class="flex items-center gap-space-xs shrink-0">
+<button class="p-1 text-outline hover:text-on-surface transition-colors" title="Bookmark" type="button">
+<span class="material-symbols-outlined text-[18px]">bookmark_border</span>
+</button>
+</div>
+</div>
+<div>
+<h3 class="font-headline-sm text-headline-sm font-semibold text-on-surface hover:text-primary transition-colors cursor-pointer leading-snug">
+                Generative Agent Architectures for Autonomous Theorem Proving in Lean 4
+              </h3>
+<p class="font-body-sm text-body-sm text-outline mt-1">
+                Elena Rostova, Marcus Chen, David K. Vance <span class="text-outline-variant/60">— Cambridge AI Lab &amp; DeepLogic Research</span>
+</p>
+</div>
+<p class="font-body-md text-body-md text-on-surface-variant leading-relaxed">
+              We introduce a hierarchical dual-loop reflection mechanism that guides neural agent ensembles through formal proof synthesis. By decomposing proof trajectories into verifiable atomic lemmas and applying reinforcement learning over tactical tree rollouts, our framework achieves state-of-the-art autoformalization rates on miniF2F benchmarks while maintaining strict zero-hallucination soundness guarantees.
+            </p>
+<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-space-sm pt-space-xs">
+<div class="flex items-center gap-space-xs flex-wrap">
+<span class="font-label-sm text-label-sm px-2 py-0.5 rounded bg-surface-container text-on-surface-variant">#Lean4</span>
+<span class="font-label-sm text-label-sm px-2 py-0.5 rounded bg-surface-container text-on-surface-variant">#FormalVerification</span>
+<span class="font-label-sm text-label-sm px-2 py-0.5 rounded bg-surface-container text-on-surface-variant">#TreeRollout</span>
+</div>
+<div class="flex items-center gap-space-xs shrink-0">
+<button class="flex items-center gap-1 px-space-sm py-1 rounded bg-surface-container hover:bg-surface-container-high text-primary font-label-sm text-label-sm transition-colors" type="button">
+<span class="material-symbols-outlined text-[15px]">auto_awesome</span>
+                  AI Analyze
+                </button>
+<button class="flex items-center gap-1 px-space-sm py-1 rounded bg-surface-container hover:bg-surface-container-high text-on-surface-variant hover:text-on-surface font-label-sm text-label-sm transition-colors" type="button">
+<span class="material-symbols-outlined text-[15px]">event_upcoming</span>
+                  Add to Planner
+                </button>
+<button class="flex items-center gap-1 px-space-sm py-1 rounded bg-surface-container hover:bg-surface-container-high text-on-surface-variant hover:text-on-surface font-label-sm text-label-sm transition-colors" type="button">
+<span class="material-symbols-outlined text-[15px]">library_add</span>
+                  Save to Library
+                </button>
+</div>
+</div>
+</article>
+<!-- Card 2 -->
+<article class="p-space-md rounded-xl bg-surface-container-low hover:bg-surface-container transition-all flex flex-col gap-space-sm group">
+<div class="flex items-start justify-between gap-space-md">
+<div class="flex items-center gap-space-xs flex-wrap font-label-sm text-label-sm text-outline">
+<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-secondary/10 text-secondary font-semibold">
+<span class="w-1.5 h-1.5 rounded-full bg-secondary"></span>
+                  95% Match
+                </span>
+<span>•</span>
+<span class="font-mono text-tertiary">arXiv:2502.18820</span>
+<span>•</span>
+<span>Feb 24, 2025</span>
+<span>•</span>
+<span class="text-on-surface-variant font-mono">arXiv [cs.MA]</span>
+<span>•</span>
+<span class="px-1.5 py-0.5 rounded bg-surface-container text-primary font-medium">Multi-Agent Systems</span>
+</div>
+<div class="flex items-center gap-space-xs shrink-0">
+<button class="p-1 text-outline hover:text-on-surface transition-colors" title="Bookmark" type="button">
+<span class="material-symbols-outlined text-[18px]">bookmark_border</span>
+</button>
+</div>
+</div>
+<div>
+<h3 class="font-headline-sm text-headline-sm font-semibold text-on-surface hover:text-primary transition-colors cursor-pointer leading-snug">
+                Topology-Aware Communication Graphs for Decentralized Multi-Agent Consensus
+              </h3>
+<p class="font-body-sm text-body-sm text-outline mt-1">
+                Kieran Vance, Sophia Lindqvist, H. Tanaka <span class="text-outline-variant/60">— Oxford Robotics Institute</span>
+</p>
+</div>
+<p class="font-body-md text-body-md text-on-surface-variant leading-relaxed">
+              High-latency communication severely degrades distributed agent coordination. We present a dynamic topology-pruning heuristic that maintains sub-quadratic messaging complexity while preserving consensus stability across asynchronous peer swarms. Experiments validate robust task completion under 40% packet drops.
+            </p>
+<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-space-sm pt-space-xs">
+<div class="flex items-center gap-space-xs flex-wrap">
+<span class="font-label-sm text-label-sm px-2 py-0.5 rounded bg-surface-container text-on-surface-variant">#Consensus</span>
+<span class="font-label-sm text-label-sm px-2 py-0.5 rounded bg-surface-container text-on-surface-variant">#SwarmDecentralization</span>
+<span class="font-label-sm text-label-sm px-2 py-0.5 rounded bg-surface-container text-on-surface-variant">#GraphTopology</span>
+</div>
+<div class="flex items-center gap-space-xs shrink-0">
+<button class="flex items-center gap-1 px-space-sm py-1 rounded bg-surface-container hover:bg-surface-container-high text-primary font-label-sm text-label-sm transition-colors" type="button">
+<span class="material-symbols-outlined text-[15px]">auto_awesome</span>
+                  AI Analyze
+                </button>
+<button class="flex items-center gap-1 px-space-sm py-1 rounded bg-surface-container hover:bg-surface-container-high text-on-surface-variant hover:text-on-surface font-label-sm text-label-sm transition-colors" type="button">
+<span class="material-symbols-outlined text-[15px]">event_upcoming</span>
+                  Add to Planner
+                </button>
+<button class="flex items-center gap-1 px-space-sm py-1 rounded bg-surface-container hover:bg-surface-container-high text-on-surface-variant hover:text-on-surface font-label-sm text-label-sm transition-colors" type="button">
+<span class="material-symbols-outlined text-[15px]">library_add</span>
+                  Save to Library
+                </button>
+</div>
+</div>
+</article>
+<!-- Card 3 -->
+<article class="p-space-md rounded-xl bg-surface-container-low hover:bg-surface-container transition-all flex flex-col gap-space-sm group">
+<div class="flex items-start justify-between gap-space-md">
+<div class="flex items-center gap-space-xs flex-wrap font-label-sm text-label-sm text-outline">
+<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-secondary/10 text-secondary font-semibold">
+<span class="w-1.5 h-1.5 rounded-full bg-secondary"></span>
+                  92% Match
+                </span>
+<span>•</span>
+<span class="font-mono text-tertiary">arXiv:2502.18412</span>
+<span>•</span>
+<span>Feb 23, 2025</span>
+<span>•</span>
+<span class="text-on-surface-variant font-mono">arXiv [cs.CL]</span>
+<span>•</span>
+<span class="px-1.5 py-0.5 rounded bg-surface-container text-primary font-medium">Retrieval-Augmented Generation</span>
+</div>
+<div class="flex items-center gap-space-xs shrink-0">
+<button class="p-1 text-outline hover:text-on-surface transition-colors" title="Bookmark" type="button">
+<span class="material-symbols-outlined text-[18px]">bookmark_border</span>
+</button>
+</div>
+</div>
+<div>
+<h3 class="font-headline-sm text-headline-sm font-semibold text-on-surface hover:text-primary transition-colors cursor-pointer leading-snug">
+                Hierarchical Graph-RAG: Preserving Long-Horizon Cross-Document Narrative Coherence
+              </h3>
+<p class="font-body-sm text-body-sm text-outline mt-1">
+                Julian Mercer, Wei Zhang, Priya Nair <span class="text-outline-variant/60">— Stanford NLP Group</span>
+</p>
+</div>
+<p class="font-body-md text-body-md text-on-surface-variant leading-relaxed">
+              Standard vector retrieval fragments multi-hop reasoning. Hierarchical Graph-RAG constructs dynamic conceptual trees across document corpora, yielding a 34% boost in synthesis accuracy on complex multi-hop benchmarks with reduced context token bloat.
+            </p>
+<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-space-sm pt-space-xs">
+<div class="flex items-center gap-space-xs flex-wrap">
+<span class="font-label-sm text-label-sm px-2 py-0.5 rounded bg-surface-container text-on-surface-variant">#GraphRAG</span>
+<span class="font-label-sm text-label-sm px-2 py-0.5 rounded bg-surface-container text-on-surface-variant">#MultiHopReasoning</span>
+<span class="font-label-sm text-label-sm px-2 py-0.5 rounded bg-surface-container text-on-surface-variant">#VectorIndex</span>
+</div>
+<div class="flex items-center gap-space-xs shrink-0">
+<button class="flex items-center gap-1 px-space-sm py-1 rounded bg-surface-container hover:bg-surface-container-high text-primary font-label-sm text-label-sm transition-colors" type="button">
+<span class="material-symbols-outlined text-[15px]">auto_awesome</span>
+                  AI Analyze
+                </button>
+<button class="flex items-center gap-1 px-space-sm py-1 rounded bg-surface-container hover:bg-surface-container-high text-on-surface-variant hover:text-on-surface font-label-sm text-label-sm transition-colors" type="button">
+<span class="material-symbols-outlined text-[15px]">event_upcoming</span>
+                  Add to Planner
+                </button>
+<button class="flex items-center gap-1 px-space-sm py-1 rounded bg-surface-container hover:bg-surface-container-high text-on-surface-variant hover:text-on-surface font-label-sm text-label-sm transition-colors" type="button">
+<span class="material-symbols-outlined text-[15px]">library_add</span>
+                  Save to Library
+                </button>
+</div>
+</div>
+</article>
+</div>
+</section>
+<!-- SECTION 4: SYSTEM EMPTY / FILTER EXHAUSTION STATE DEMO -->
+<div class="p-space-xl rounded-xl bg-surface-container-low flex flex-col items-center justify-center text-center">
+<div class="w-12 h-12 rounded-full bg-surface-container flex items-center justify-center mb-space-sm text-outline">
+<span class="material-symbols-outlined text-[24px]">filter_list_off</span>
+</div>
+<h4 class="font-headline-sm text-headline-sm font-medium text-on-surface">No preprints filtered out below 75% threshold</h4>
+<p class="font-body-sm text-body-sm text-on-surface-variant max-w-md mt-1 mb-space-md">
+          Adjust filter parameters or expand monitored keywords to surface lower-scoring or broader exploratory preprints.
+        </p>
+<button class="px-space-md py-1.5 rounded-lg bg-surface-container hover:bg-surface-container-high text-on-surface font-label-sm text-label-sm transition-colors" type="button">
+          Reset Filter Parameters
+        </button>
+</div>
+</div>
+<!-- RIGHT / INTELLIGENCE & TELEMETRY PANEL (4 COLUMNS) -->
+<div class="xl:col-span-4 flex flex-col gap-space-lg">
+<!-- PANEL COMPONENT 1: DISCOVERY AGENT STATUS -->
+<div class="p-space-md rounded-xl bg-surface-container-low flex flex-col gap-space-md">
+<div class="flex items-start justify-between">
+<div class="flex flex-col">
+<span class="font-label-sm text-label-sm text-outline uppercase tracking-wider">Background Daemon</span>
+<h3 class="font-headline-sm text-headline-sm font-semibold text-on-surface">Discovery Agent</h3>
+</div>
+<div class="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-secondary/10 text-secondary font-label-sm text-label-sm">
+<span class="w-2 h-2 rounded-full bg-secondary animate-pulse"></span>
+            Status: Idle / Ready
+          </div>
+</div>
+<!-- Telemetry Grid -->
+<div class="grid grid-cols-2 gap-space-xs bg-surface-container/40 p-space-sm rounded-lg font-label-sm text-label-sm">
+<div class="flex flex-col p-1.5 bg-surface-container-lowest/60 rounded">
+<span class="text-outline">Last Scan</span>
+<span class="text-on-surface font-mono font-medium">14 mins ago</span>
+</div>
+<div class="flex flex-col p-1.5 bg-surface-container-lowest/60 rounded">
+<span class="text-outline">Papers Fetched</span>
+<span class="text-on-surface font-mono font-medium">64 raw</span>
+</div>
+<div class="flex flex-col p-1.5 bg-surface-container-lowest/60 rounded">
+<span class="text-outline">Duplicates Filtered</span>
+<span class="text-secondary font-mono font-medium">26 removed</span>
+</div>
+<div class="flex flex-col p-1.5 bg-surface-container-lowest/60 rounded">
+<span class="text-outline">Shortlisted &amp; Scored</span>
+<span class="text-primary font-mono font-medium">38 papers</span>
+</div>
+</div>
+<div class="flex flex-col gap-1 text-on-surface-variant font-body-sm text-body-sm">
+<span class="text-outline font-label-sm text-label-sm uppercase tracking-wider">Crawl Engine &amp; Model</span>
+<div class="p-space-sm rounded bg-surface-container font-mono text-[11px] text-tertiary">
+            arXiv OAI-PMH Crawler v2.4 + Semantic Reranker (embed-gecko-003)
+          </div>
+</div>
+<button class="w-full py-2 px-space-md rounded-lg bg-surface-container hover:bg-surface-container-high text-on-surface font-label-sm text-label-sm font-medium flex items-center justify-center gap-space-xs transition-colors" type="button">
+<span class="material-symbols-outlined text-[16px] text-secondary">play_arrow</span>
+          Trigger Manual Ingestion
+        </button>
+</div>
+<!-- PANEL COMPONENT 2: RECENT SCAN ACTIVITY (TIMELINE) -->
+<div class="p-space-md rounded-xl bg-surface-container-low flex flex-col gap-space-md">
+<div class="flex items-center justify-between">
+<h3 class="font-headline-sm text-headline-sm font-semibold text-on-surface">Recent Scan Activity</h3>
+<span class="font-label-sm text-label-sm text-outline">Live Trace</span>
+</div>
+<!-- Vertical Trace Timeline -->
+<div class="relative pl-6 flex flex-col gap-space-md before:content-[''] before:absolute before:left-2 before:top-2 before:bottom-2 before:w-0.5 before:bg-surface-container-high">
+<!-- Trace Step 1 -->
+<div class="relative flex flex-col gap-0.5">
+<span class="absolute -left-6 top-1 w-2.5 h-2.5 rounded-full bg-secondary"></span>
+<div class="flex items-center gap-space-xs font-label-sm text-label-sm text-outline">
+<span class="font-mono text-tertiary">14m ago</span>
+<span>•</span>
+<span class="text-on-surface font-medium">Topic Scan Started</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant">
+              Batch query dispatched for 6 active topic clusters against arXiv OAI-PMH endpoint.
+            </p>
+</div>
+<!-- Trace Step 2 -->
+<div class="relative flex flex-col gap-0.5">
+<span class="absolute -left-6 top-1 w-2.5 h-2.5 rounded-full bg-secondary"></span>
+<div class="flex items-center gap-space-xs font-label-sm text-label-sm text-outline">
+<span class="font-mono text-tertiary">12m ago</span>
+<span>•</span>
+<span class="text-on-surface font-medium">Raw Preprints Ingested</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant">
+              Collected 64 raw preprint XML manifests across computer science categories.
+            </p>
+</div>
+<!-- Trace Step 3 -->
+<div class="relative flex flex-col gap-0.5">
+<span class="absolute -left-6 top-1 w-2.5 h-2.5 rounded-full bg-secondary"></span>
+<div class="flex items-center gap-space-xs font-label-sm text-label-sm text-outline">
+<span class="font-mono text-tertiary">11m ago</span>
+<span>•</span>
+<span class="text-on-surface font-medium">Deduplication Complete</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant">
+              Cross-referenced with local SQLite vector store; 26 existing DOIs/hashes skipped.
+            </p>
+</div>
+<!-- Trace Step 4 -->
+<div class="relative flex flex-col gap-0.5">
+<span class="absolute -left-6 top-1 w-2.5 h-2.5 rounded-full bg-secondary"></span>
+<div class="flex items-center gap-space-xs font-label-sm text-label-sm text-outline">
+<span class="font-mono text-tertiary">9m ago</span>
+<span>•</span>
+<span class="text-on-surface font-medium">Semantic Scoring Finished</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant">
+              Cos-similarity generated via Gecko embedding. Average relevance score: <span class="font-mono text-secondary">88.4%</span>.
+            </p>
+</div>
+<!-- Trace Step 5 -->
+<div class="relative flex flex-col gap-0.5">
+<span class="absolute -left-6 top-1 w-2.5 h-2.5 rounded-full bg-primary-container"></span>
+<div class="flex items-center gap-space-xs font-label-sm text-label-sm text-outline">
+<span class="font-mono text-tertiary">9m ago</span>
+<span>•</span>
+<span class="text-primary font-medium">Feed Updated</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant">
+              38 preprints ingested into Literature Watch feed. Notification queue flushed.
+            </p>
+</div>
+</div>
+</div>
+<!-- PANEL COMPONENT 3: ARCHIVE COVERAGE METRICS -->
+<div class="p-space-md rounded-xl bg-surface-container-low flex flex-col gap-space-sm">
+<h3 class="font-headline-sm text-headline-sm font-semibold text-on-surface">Archive Coverage</h3>
+<div class="flex flex-col gap-2 font-label-sm text-label-sm">
+<div class="flex items-center justify-between text-on-surface-variant">
+<span>arXiv Preprints</span>
+<span class="text-secondary font-mono">100% Operational</span>
+</div>
+<div class="w-full bg-surface-container h-1 rounded-full overflow-hidden">
+<div class="bg-secondary h-full" style="width: 100%;"></div>
+</div>
+<div class="flex items-center justify-between text-on-surface-variant pt-2">
+<span>OpenReview (ICLR, NeurIPS)</span>
+<span class="text-tertiary font-mono">Beta Active</span>
+</div>
+<div class="w-full bg-surface-container h-1 rounded-full overflow-hidden">
+<div class="bg-tertiary h-full" style="width: 78%;"></div>
+</div>
+<div class="flex items-center justify-between text-on-surface-variant pt-2">
+<span>PubMed Bio-Preprints</span>
+<span class="text-outline font-mono">Sync Pending</span>
+</div>
+<div class="w-full bg-surface-container h-1 rounded-full overflow-hidden">
+<div class="bg-outline h-full" style="width: 15%;"></div>
+</div>
+</div>
+</div>
+</div>
+</div>
+<!-- "ADD TOPIC" MODAL (CONTAINED / ACCESSIBLE OVERLAY) -->
+<div class="fixed inset-0 z-50 flex items-center justify-center bg-background/80 backdrop-blur-sm hidden px-4" id="addTopicModal">
+<div class="bg-surface-container-low w-full max-w-xl rounded-xl shadow-2xl overflow-hidden flex flex-col animate-in fade-in zoom-in-95 duration-200">
+<!-- Modal Header -->
+<div class="p-space-md bg-surface-container flex items-center justify-between">
+<div class="flex items-center gap-space-xs">
+<span class="material-symbols-outlined text-primary text-[20px]">add_circle</span>
+<h3 class="font-headline-sm text-headline-sm font-semibold text-on-surface">Add New Research Topic</h3>
+</div>
+<button class="text-outline hover:text-on-surface p-1 rounded transition-colors" id="closeModalBtn" type="button">
+<span class="material-symbols-outlined text-[20px]">close</span>
+</button>
+</div>
+<!-- Modal Body -->
+<form class="p-space-lg flex flex-col gap-space-md overflow-y-auto max-h-[768px]" id="addTopicForm">
+<!-- Topic Name -->
+<div class="flex flex-col gap-1.5">
+<label class="font-label-sm text-label-sm text-on-surface uppercase tracking-wider font-semibold">Topic Title</label>
+<input class="bg-surface-container text-on-surface placeholder:text-outline font-body-md text-body-md px-space-md py-space-sm rounded-lg focus:outline-none focus:bg-surface-container-high transition-colors" placeholder="e.g., Test-Time Compute Scaling" required="" type="text"/>
+</div>
+<!-- Target Keywords Tagging Input -->
+<div class="flex flex-col gap-1.5">
+<label class="font-label-sm text-label-sm text-on-surface uppercase tracking-wider font-semibold">Target Keywords &amp; Heuristics</label>
+<div class="flex flex-wrap items-center gap-1.5 p-2 bg-surface-container rounded-lg min-h-[44px]">
+<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-surface-container-high font-label-sm text-label-sm text-on-surface">
+              reinforcement learning
+              <button class="hover:text-error" type="button">×</button>
+</span>
+<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-surface-container-high font-label-sm text-label-sm text-on-surface">
+              search trees
+              <button class="hover:text-error" type="button">×</button>
+</span>
+<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-surface-container-high font-label-sm text-label-sm text-on-surface">
+              inference compute
+              <button class="hover:text-error" type="button">×</button>
+</span>
+<input class="bg-transparent text-on-surface placeholder:text-outline font-label-sm text-label-sm px-1 py-0.5 focus:outline-none flex-1 min-w-[100px]" placeholder="+ Add keyword" type="text"/>
+</div>
+<span class="font-label-sm text-label-sm text-outline">Agent uses these terms for dense and BM25 hybrid ranking.</span>
+</div>
+<!-- Description / Hypothesis Scope -->
+<div class="flex flex-col gap-1.5">
+<label class="font-label-sm text-label-sm text-on-surface uppercase tracking-wider font-semibold">Scope &amp; Autonomous Hypotheses (Optional)</label>
+<textarea class="bg-surface-container text-on-surface placeholder:text-outline font-body-md text-body-md p-space-sm rounded-lg focus:outline-none focus:bg-surface-container-high transition-colors" placeholder="Define the scope or specific hypotheses the autonomous agent should prioritize when parsing abstracts..." rows="3"></textarea>
+</div>
+<!-- Data Sources -->
+<div class="flex flex-col gap-1.5">
+<label class="font-label-sm text-label-sm text-on-surface uppercase tracking-wider font-semibold">Data Sources</label>
+<div class="grid grid-cols-1 sm:grid-cols-3 gap-space-xs font-label-sm text-label-sm">
+<label class="flex items-center gap-2 p-2 rounded-lg bg-surface-container cursor-pointer">
+<input checked="" class="accent-primary-container" type="checkbox"/>
+<span class="text-on-surface">arXiv [Preprints]</span>
+</label>
+<label class="flex items-center gap-2 p-2 rounded-lg bg-surface-container cursor-pointer">
+<input checked="" class="accent-primary-container" type="checkbox"/>
+<span class="text-on-surface">OpenReview (Beta)</span>
+</label>
+<label class="flex items-center gap-2 p-2 rounded-lg bg-surface-container opacity-60 cursor-not-allowed">
+<input class="accent-primary-container" disabled="" type="checkbox"/>
+<span class="text-outline">PubMed (Soon)</span>
+</label>
+</div>
+</div>
+<!-- Crawl Frequency & Threshold -->
+<div class="grid grid-cols-1 sm:grid-cols-2 gap-space-md">
+<div class="flex flex-col gap-1.5">
+<label class="font-label-sm text-label-sm text-on-surface uppercase tracking-wider font-semibold">Crawl Frequency</label>
+<div class="relative">
+<select class="w-full bg-surface-container text-on-surface font-label-sm text-label-sm px-space-sm py-2 rounded-lg focus:outline-none appearance-none pr-8 cursor-pointer">
+<option>Continuous (Every 1 hr)</option>
+<option>Twice Daily</option>
+<option selected="">Daily at 00:00 UTC</option>
+<option>Weekly Digest</option>
+</select>
+<span class="material-symbols-outlined absolute right-2.5 top-1/2 -translate-y-1/2 text-[14px] text-outline pointer-events-none">expand_more</span>
+</div>
+</div>
+<div class="flex flex-col gap-1.5">
+<label class="font-label-sm text-label-sm text-on-surface uppercase tracking-wider font-semibold">Relevance Threshold</label>
+<div class="relative">
+<select class="w-full bg-surface-container text-on-surface font-label-sm text-label-sm px-space-sm py-2 rounded-lg focus:outline-none appearance-none pr-8 cursor-pointer">
+<option>Minimum 90% score (Strict)</option>
+<option selected="">Minimum 80% score (Recommended)</option>
+<option>Minimum 65% score (Broad)</option>
+</select>
+<span class="material-symbols-outlined absolute right-2.5 top-1/2 -translate-y-1/2 text-[14px] text-outline pointer-events-none">expand_more</span>
+</div>
+</div>
+</div>
+<!-- Modal Footer Actions -->
+<div class="flex items-center justify-end gap-space-sm pt-space-md mt-space-xs">
+<button class="px-space-md py-space-sm rounded-lg bg-surface-container hover:bg-surface-container-high text-on-surface font-label-lg text-label-lg transition-colors" id="cancelModalBtn" type="button">
+            Cancel
+          </button>
+<button class="flex items-center gap-space-xs px-space-md py-space-sm rounded-lg bg-primary-container text-on-primary-container font-medium hover:brightness-110 shadow-sm transition-all" type="submit">
+<span class="material-symbols-outlined text-[18px]">bookmark_add</span>
+<span class="font-body-md text-body-md font-medium">Save &amp; Start Monitoring</span>
+</button>
+</div>
+</form>
+</div>
+</div>
+<!-- CLIENT-SIDE MICRO-INTERACTIONS -->
+<script>
+    (function initLiteratureWatch() {
+      const openModalBtn = document.getElementById('openModalBtn');
+      const closeModalBtn = document.getElementById('closeModalBtn');
+      const cancelModalBtn = document.getElementById('cancelModalBtn');
+      const modal = document.getElementById('addTopicModal');
+      const scanNowBtn = document.getElementById('scanNowBtn');
+      const form = document.getElementById('addTopicForm');
+      const topicSearchInput = document.getElementById('topicSearchInput');
+
+      function toggleModal(open) {
+        if (!modal) return;
+        if (open) {
+          modal.classList.remove('hidden');
+        } else {
+          modal.classList.add('hidden');
+        }
+      }
+
+      if (openModalBtn) openModalBtn.addEventListener('click', () => toggleModal(true));
+      if (closeModalBtn) closeModalBtn.addEventListener('click', () => toggleModal(false));
+      if (cancelModalBtn) cancelModalBtn.addEventListener('click', () => toggleModal(false));
+
+      // Close modal on escape key
+      window.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && modal && !modal.classList.contains('hidden')) {
+          toggleModal(false);
+        }
+      });
+
+      // Quick simulated topic search filter
+      if (topicSearchInput) {
+        topicSearchInput.addEventListener('input', (e) => {
+          const query = e.target.value.toLowerCase();
+          const cards = document.querySelectorAll('section:first-of-type .grid > div');
+          cards.forEach((card) => {
+            const text = card.textContent.toLowerCase();
+            card.style.display = text.includes(query) ? '' : 'none';
+          });
+        });
+      }
+
+      // Quick "Scan Now" micro-interaction feedback
+      if (scanNowBtn) {
+        scanNowBtn.addEventListener('click', () => {
+          const icon = scanNowBtn.querySelector('.material-symbols-outlined');
+          const originalText = scanNowBtn.querySelector('span:last-child').textContent;
+          if (icon) icon.classList.add('animate-spin');
+          scanNowBtn.querySelector('span:last-child').textContent = 'Scanning...';
+          setTimeout(() => {
+            if (icon) icon.classList.remove('animate-spin');
+            scanNowBtn.querySelector('span:last-child').textContent = 'Scan Complete';
+            setTimeout(() => {
+              scanNowBtn.querySelector('span:last-child').textContent = originalText;
+            }, 2000);
+          }, 1200);
+        });
+      }
+
+      // Modal submit preview
+      if (form) {
+        form.addEventListener('submit', (e) => {
+          e.preventDefault();
+          toggleModal(false);
+        });
+      }
+    })();
+  </script>
+</div></main></div><script src="/static/app.js"></script></body></html>

@@ -1,0 +1,52 @@
+# Python environment & cache
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+ENV/
+env/
+
+# Environment secrets
+.env
+
+# SQLite local databases
+*.db
+*.sqlite
+*.sqlite3
+
+# Runtime state
+scholarflow_state/
+*.log
+
+# Testing / tool artifacts
+test_output_*.txt
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+coverage.xml
+htmlcov/
+
+# Build artifacts
+build/
+dist/
+*.egg-info/
+
+# IDE directories
+.idea/
+.vscode/
+
+# Duplicate Stitch reference artifacts
+*.zip
+stitch_source/
+
+# Streamlit config / cache
+.streamlit/secrets.toml
+.streamlit/cache/
+!.streamlit/config.toml
+
+# OS specific
+Thumbs.db
+Desktop.ini
+.DS_Store
