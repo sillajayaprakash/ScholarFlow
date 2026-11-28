@@ -381,3 +381,51 @@ test("no fake data or storage is present in the production screen", () => {
   assert.ok(!integrationScript.includes("localStorage"));
   assert.ok(!integrationScript.includes("sessionStorage"));
 });
+
+function makeBus() {
+  const listeners = Object.create(null);
+  return {
+    on(type, handler) {
+      if (!listeners[type]) listeners[type] = [];
+      listeners[type].push(handler);
+      return () => {};
+    },
+    emit(type, detail) {
+      (listeners[type] || []).slice().forEach((h) => h(detail || {}));
+    },
+  };
+}
+
+test("successful brief generation emits briefs:changed", async () => {
+  const bus = makeBus();
+  const events = [];
+  bus.on("briefs:changed", (d) => events.push(d));
+  let listCalls = 0;
+  const h = setup(Object.assign(apiMock({
+    listWeeklyBriefs: async () => {
+      listCalls += 1;
+      return listCalls === 1 ? [] : [brief({ id: 1, title: "B" })];
+    },
+    runWeeklyBrief: async () => ({ status: "COMPLETED", errors: [] }),
+  }), { events: bus }));
+
+  await h.window.ScholarFlowWeeklyBrief.loadBriefs();
+  await h.window.ScholarFlowWeeklyBrief.generateBrief();
+
+  assert.equal(events.length, 1);
+  assert.equal(events[0].source, "weekly_brief");
+});
+
+test("failed brief generation does not emit briefs:changed", async () => {
+  const bus = makeBus();
+  let emitted = 0;
+  bus.on("briefs:changed", () => { emitted += 1; });
+  const h = setup(Object.assign(apiMock({
+    listWeeklyBriefs: async () => [],
+    runWeeklyBrief: async () => ({ status: "FAILED", errors: ["boom"] }),
+  }), { events: bus }));
+
+  await h.window.ScholarFlowWeeklyBrief.generateBrief();
+
+  assert.equal(emitted, 0);
+});

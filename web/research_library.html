@@ -658,6 +658,15 @@
 
   const api = window.ScholarFlowAPI;
   const state = { papers: [], status: "all", search: "", sort: "recent", requestId: 0, loading: false };
+  const SELF = "research_library";
+  const emitEvent = (type, detail) => {
+    if (api && api.events && typeof api.events.emit === "function") {
+      api.events.emit(type, Object.assign({ source: SELF }, detail || {}));
+    }
+  };
+  const onEvent = (type, handler) => {
+    if (api && api.events && typeof api.events.on === "function") api.events.on(type, handler);
+  };
   const byId = (id) => document.getElementById(id);
   const setText = (id, value) => {
     const node = byId(id);
@@ -943,6 +952,7 @@
         setGlobalStatus(next ? "Paper added to favorites." : "Paper removed from favorites.");
         renderCounts(state.papers);
         applyView();
+        emitEvent("papers:changed");
       }));
       actions.appendChild(star);
       const options = iconButton("more_vert", "Quick options unavailable", "text-outline hover:text-on-surface transition-colors p-1");
@@ -1006,6 +1016,7 @@
         setGlobalStatus("Analysis completed.");
         renderCounts(state.papers);
         applyView();
+        emitEvent("papers:changed");
       }));
       left.appendChild(analyze);
       const planner = textButton("calendar_today", "Add to Planner", "inline-flex items-center gap-1.5 px-space-sm py-1 rounded bg-surface text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-colors font-body-sm text-body-sm");
@@ -1123,6 +1134,12 @@
   });
 
   markUnsupported();
+
+  const reloadFromEvent = (detail) => {
+    if (detail && detail.source === SELF) return;
+    loadPapers();
+  };
+  onEvent("papers:changed", reloadFromEvent);
 
   window.ScholarFlowResearchLibrary = {
     init: initResearchLibraryData,

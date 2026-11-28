@@ -82,7 +82,11 @@ function setup(api) {
       return new FakeElement(tagName);
     },
     getElementById(id) {
-      if (!elements.has(id)) elements.set(id, new FakeElement("div"));
+      if (!elements.has(id)) {
+        const el = new FakeElement("div");
+        if (id === "dashboard-topic-input") el.value = "Autonomous AI Agents";
+        elements.set(id, el);
+      }
       return elements.get(id);
     },
     querySelectorAll() {
@@ -284,4 +288,116 @@ test("init invokes the existing endpoint methods", async () => {
 
   assert.deepEqual(calls, ["getStats", "listPapers", "getAgentStatus", "listReadingPlans", "listWeeklyBriefs"]);
   assert.equal(h.element("dashboard-retry-btn").hidden, true);
+});
+
+test("dashboard exposes a research topic input", () => {
+  const h = setup(apiMock());
+  assert.ok(h.element("dashboard-topic-input"));
+});
+
+test("custom topic is trimmed and passed to discovery", async () => {
+  let received = null;
+  const h = setup(apiMock({
+    runDiscovery: async (payload) => {
+      received = payload;
+      return { status: "COMPLETED", papers_saved: 1 };
+    },
+  }));
+  h.element("dashboard-topic-input").value = "  Quantum Computing  ";
+
+  await h.window.ScholarFlowDashboard.handleRunScan();
+
+  assert.equal(received.topic, "Quantum Computing");
+});
+
+test("empty topic is rejected without calling discovery", async () => {
+  let calls = 0;
+  const h = setup(apiMock({
+    runDiscovery: async () => {
+      calls += 1;
+      return { status: "COMPLETED", papers_saved: 0 };
+    },
+  }));
+  h.element("dashboard-topic-input").value = "   ";
+
+  await h.window.ScholarFlowDashboard.handleRunScan();
+
+  assert.equal(calls, 0);
+  assert.match(h.element("dashboard-sync-status").textContent, /Enter a research topic/);
+});
+
+test("excessively long topic is rejected", async () => {
+  let calls = 0;
+  const h = setup(apiMock({
+    runDiscovery: async () => {
+      calls += 1;
+      return { status: "COMPLETED", papers_saved: 0 };
+    },
+  }));
+  h.element("dashboard-topic-input").value = "x".repeat(201);
+
+  await h.window.ScholarFlowDashboard.handleRunScan();
+
+  assert.equal(calls, 0);
+  assert.match(h.element("dashboard-sync-status").textContent, /200 characters or fewer/);
+});
+
+function makeBus() {
+  const listeners = Object.create(null);
+  return {
+    on(type, handler) {
+      if (!listeners[type]) listeners[type] = [];
+      listeners[type].push(handler);
+      return () => {};
+    },
+    emit(type, detail) {
+      (listeners[type] || []).slice().forEach((h) => h(detail || {}));
+    },
+  };
+}
+
+test("successful scan emits papers:changed after backend success", async () => {
+  const bus = makeBus();
+  const events = [];
+  bus.on("papers:changed", (d) => events.push(d));
+  const h = setup(Object.assign(apiMock({
+    runDiscovery: async () => ({ status: "COMPLETED", papers_saved: 2 }),
+  }), { events: bus }));
+  h.element("dashboard-topic-input").value = "Topic";
+
+  await h.window.ScholarFlowDashboard.handleRunScan();
+
+  assert.equal(events.length, 1);
+  assert.equal(events[0].source, "dashboard");
+});
+
+test("failed scan does not emit papers:changed", async () => {
+  const bus = makeBus();
+  let emitted = 0;
+  bus.on("papers:changed", () => { emitted += 1; });
+  const h = setup(Object.assign(apiMock({
+    runDiscovery: async () => { throw new Error("boom"); },
+  }), { events: bus }));
+  h.element("dashboard-topic-input").value = "Topic";
+
+  await h.window.ScholarFlowDashboard.handleRunScan();
+
+  assert.equal(emitted, 0);
+});
+
+test("external papers:changed refreshes dashboard but self event does not", async () => {
+  const bus = makeBus();
+  let statsCalls = 0;
+  const h = setup(Object.assign(apiMock({
+    getStats: async () => { statsCalls += 1; return {}; },
+  }), { events: bus }));
+
+  bus.emit("papers:changed", { source: "research_library" });
+  await new Promise((r) => setTimeout(r, 0));
+  const afterExternal = statsCalls;
+  assert.ok(afterExternal >= 1);
+
+  bus.emit("papers:changed", { source: "dashboard" });
+  await new Promise((r) => setTimeout(r, 0));
+  assert.equal(statsCalls, afterExternal);
 });

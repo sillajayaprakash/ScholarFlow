@@ -138,9 +138,33 @@
     }
   }
 
+  const eventListeners = Object.create(null);
+  const events = {
+    on(type, handler) {
+      if (typeof handler !== "function") return () => {};
+      if (!eventListeners[type]) eventListeners[type] = [];
+      eventListeners[type].push(handler);
+      return () => {
+        eventListeners[type] = (eventListeners[type] || []).filter((h) => h !== handler);
+      };
+    },
+    emit(type, detail) {
+      const list = eventListeners[type];
+      if (!list || list.length === 0) return;
+      for (const handler of list.slice()) {
+        try {
+          handler(detail || {});
+        } catch {
+          // A listener failure must not break the mutation flow.
+        }
+      }
+    },
+  };
+
   const api = {
     ApiError,
     request,
+    events,
 
     /** GET /api/stats */
     getStats() {
@@ -231,12 +255,30 @@
       });
     },
 
+    /** POST /api/papers/<id>/status */
+    updatePaperStatus(paperId, status, options = {}) {
+      return request(`/api/papers/${encodePathId(paperId)}/status`, {
+        ...options,
+        method: "POST",
+        body: { status },
+      });
+    },
+
     /** POST /api/reading-plans */
     createReadingPlan(payload, options = {}) {
       return request("/api/reading-plans", {
         ...options,
         method: "POST",
         body: payload,
+      });
+    },
+
+    /** POST /api/reading-plans/<id>/status */
+    updateReadingPlanStatus(planId, status, options = {}) {
+      return request(`/api/reading-plans/${encodePathId(planId)}/status`, {
+        ...options,
+        method: "POST",
+        body: { status },
       });
     },
   };

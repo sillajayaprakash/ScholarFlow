@@ -423,9 +423,165 @@ test("unsupported actions are disabled or unavailable", async () => {
   await h.window.ScholarFlowPaperDetails.load();
 
   assert.equal(h.element("plan-reading-btn").disabled, true);
-  assert.equal(h.element("markReadBtn").disabled, true);
+  assert.equal(h.element("markReadBtn").disabled, false);
   assert.equal(h.element("cite-btn").disabled, true);
   assert.match(h.element("notes-content").textContent, /not supported/);
   assert.match(h.element("planner-content").textContent, /not available/);
   assert.match(h.element("bibtex-content").textContent, /not supported/);
+});
+
+test("mark read control reflects an unread paper", async () => {
+  const h = setup(apiMock({ getPaper: async () => paper({ status: "unread" }) }));
+  await h.window.ScholarFlowPaperDetails.load();
+  assert.equal(h.element("markReadText").textContent, "Mark as Read");
+});
+
+test("mark read control reflects a read paper", async () => {
+  const h = setup(apiMock({ getPaper: async () => paper({ status: "reading" }) }));
+  await h.window.ScholarFlowPaperDetails.load();
+  assert.equal(h.element("markReadText").textContent, "Mark as Unread");
+});
+
+test("marking read sends the expected status and updates only after confirmation", async () => {
+  let received = null;
+  let resolveUpdate;
+  const pending = new Promise((resolve) => {
+    resolveUpdate = resolve;
+  });
+  const h = setup(apiMock({
+    getPaper: async () => paper({ status: "unread" }),
+    updatePaperStatus: async (paperId, status) => {
+      received = { paperId, status };
+      await pending;
+      return { success: true, paper_id: paperId, status };
+    },
+  }));
+  await h.window.ScholarFlowPaperDetails.load();
+
+  const run = h.window.ScholarFlowPaperDetails.markRead();
+  assert.equal(received.paperId, 42);
+  assert.equal(received.status, "reading");
+  assert.equal(h.element("markReadText").textContent, "Mark as Read");
+
+  resolveUpdate();
+  await run;
+  assert.equal(h.element("markReadText").textContent, "Mark as Unread");
+  assert.equal(h.window.ScholarFlowPaperDetails.state.paper.status, "reading");
+});
+
+test("marking unread sends the unread status", async () => {
+  let received = null;
+  const h = setup(apiMock({
+    getPaper: async () => paper({ status: "reading" }),
+    updatePaperStatus: async (paperId, status) => {
+      received = { paperId, status };
+      return { success: true, paper_id: paperId, status };
+    },
+  }));
+  await h.window.ScholarFlowPaperDetails.load();
+
+  await h.window.ScholarFlowPaperDetails.markRead();
+
+  assert.equal(received.status, "unread");
+  assert.equal(h.element("markReadText").textContent, "Mark as Read");
+});
+
+test("failed status update preserves the previous UI state", async () => {
+  const h = setup(apiMock({
+    getPaper: async () => paper({ status: "unread" }),
+    updatePaperStatus: async () => {
+      throw new Error("paper not found");
+    },
+  }));
+  await h.window.ScholarFlowPaperDetails.load();
+
+  const result = await h.window.ScholarFlowPaperDetails.markRead();
+
+  assert.equal(result, undefined);
+  assert.equal(h.element("markReadText").textContent, "Mark as Read");
+  assert.match(h.element("analysis-content").textContent, /Status update failed: paper not found/);
+});
+
+test("duplicate mark read requests are prevented", async () => {
+  let calls = 0;
+  let resolveUpdate;
+  const pending = new Promise((resolve) => {
+    resolveUpdate = resolve;
+  });
+  const h = setup(apiMock({
+    getPaper: async () => paper({ status: "unread" }),
+    updatePaperStatus: () => {
+      calls += 1;
+      return pending;
+    },
+  }));
+  await h.window.ScholarFlowPaperDetails.load();
+
+  const first = h.window.ScholarFlowPaperDetails.markRead();
+  const second = h.window.ScholarFlowPaperDetails.markRead();
+
+  assert.equal(calls, 1);
+  resolveUpdate({ success: true, status: "reading" });
+  await Promise.all([first, second]);
+});
+
+test("mark read button is wired to the handler", async () => {
+  let called = 0;
+  const h = setup(apiMock({
+    getPaper: async () => paper({ status: "unread" }),
+    updatePaperStatus: async (paperId, status) => {
+      called += 1;
+      return { success: true, status };
+    },
+  }));
+  await h.window.ScholarFlowPaperDetails.load();
+
+  h.element("markReadBtn").click();
+
+  assert.equal(called, 1);
+});
+
+function makeBus() {
+  const listeners = Object.create(null);
+  return {
+    on(type, handler) {
+      if (!listeners[type]) listeners[type] = [];
+      listeners[type].push(handler);
+      return () => {};
+    },
+    emit(type, detail) {
+      (listeners[type] || []).slice().forEach((h) => h(detail || {}));
+    },
+  };
+}
+
+test("successful analysis emits papers:changed", async () => {
+  const bus = makeBus();
+  const events = [];
+  bus.on("papers:changed", (d) => events.push(d));
+  const h = setup(Object.assign(apiMock({
+    getPaper: async () => paper({ status: "unread", analysis: { summary: "s", model_name: "m", created_at: "2026-11-01T00:00:00Z" } }),
+    runAnalysis: async () => ({ analyses_completed: 1 }),
+  }), { events: bus }));
+  await h.window.ScholarFlowPaperDetails.load();
+
+  await h.window.ScholarFlowPaperDetails.analyze();
+
+  assert.ok(events.length >= 1);
+  assert.equal(events[0].source, "paper_details");
+});
+
+test("failed analysis does not emit papers:changed", async () => {
+  const bus = makeBus();
+  let emitted = 0;
+  bus.on("papers:changed", () => { emitted += 1; });
+  const h = setup(Object.assign(apiMock({
+    getPaper: async () => paper({ status: "unread" }),
+    runAnalysis: async () => { throw new Error("boom"); },
+  }), { events: bus }));
+  await h.window.ScholarFlowPaperDetails.load();
+
+  await h.window.ScholarFlowPaperDetails.analyze();
+
+  assert.equal(emitted, 0);
 });

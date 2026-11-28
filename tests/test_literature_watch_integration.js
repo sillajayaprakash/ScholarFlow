@@ -82,7 +82,11 @@ function setup(api) {
       return new FakeElement(tagName);
     },
     getElementById(id) {
-      if (!elements.has(id)) elements.set(id, new FakeElement("div"));
+      if (!elements.has(id)) {
+        const el = new FakeElement("div");
+        if (id === "literature-topic-input") el.value = "Autonomous AI Agents";
+        elements.set(id, el);
+      }
       return elements.get(id);
     },
     querySelectorAll() {
@@ -325,4 +329,111 @@ test("filter actions use already loaded paper data", async () => {
   assert.equal(h.element("papers-count").textContent, "1 shown");
   assert.match(h.element("papers-list").textContent, /Relevant Paper/);
   assert.doesNotMatch(h.element("papers-list").textContent, /Older Paper/);
+});
+
+test("literature watch exposes a research topic input", () => {
+  const h = setup(apiMock());
+  assert.ok(h.element("literature-topic-input"));
+});
+
+test("custom topic is trimmed and passed to discovery", async () => {
+  let received = null;
+  const h = setup(apiMock({
+    runDiscovery: async (payload) => {
+      received = payload;
+      return { status: "COMPLETED", papers_saved: 1 };
+    },
+  }));
+  h.element("literature-topic-input").value = "  AI Safety  ";
+
+  await h.window.ScholarFlowLiteratureWatch.handleScan();
+
+  assert.equal(received.topic, "AI Safety");
+});
+
+test("empty topic is rejected without calling discovery", async () => {
+  let calls = 0;
+  const h = setup(apiMock({
+    runDiscovery: async () => {
+      calls += 1;
+      return { status: "COMPLETED", papers_saved: 0 };
+    },
+  }));
+  h.element("literature-topic-input").value = "   ";
+
+  await h.window.ScholarFlowLiteratureWatch.handleScan();
+
+  assert.equal(calls, 0);
+  assert.match(h.element("diagnostic-text").textContent, /Enter a research topic/);
+});
+
+test("excessively long topic is rejected", async () => {
+  let calls = 0;
+  const h = setup(apiMock({
+    runDiscovery: async () => {
+      calls += 1;
+      return { status: "COMPLETED", papers_saved: 0 };
+    },
+  }));
+  h.element("literature-topic-input").value = "x".repeat(201);
+
+  await h.window.ScholarFlowLiteratureWatch.handleScan();
+
+  assert.equal(calls, 0);
+  assert.match(h.element("diagnostic-text").textContent, /200 characters or fewer/);
+});
+
+function makeBus() {
+  const listeners = Object.create(null);
+  return {
+    on(type, handler) {
+      if (!listeners[type]) listeners[type] = [];
+      listeners[type].push(handler);
+      return () => {};
+    },
+    emit(type, detail) {
+      (listeners[type] || []).slice().forEach((h) => h(detail || {}));
+    },
+  };
+}
+
+test("successful discovery emits papers:changed", async () => {
+  const bus = makeBus();
+  const events = [];
+  bus.on("papers:changed", (d) => events.push(d));
+  const h = setup(Object.assign(apiMock({
+    runDiscovery: async () => ({ status: "COMPLETED", papers_saved: 1 }),
+  }), { events: bus }));
+  h.element("literature-topic-input").value = "Topic";
+
+  await h.window.ScholarFlowLiteratureWatch.handleScan();
+
+  assert.equal(events.length, 1);
+  assert.equal(events[0].source, "literature_watch");
+});
+
+test("failed discovery does not emit papers:changed", async () => {
+  const bus = makeBus();
+  let emitted = 0;
+  bus.on("papers:changed", () => { emitted += 1; });
+  const h = setup(Object.assign(apiMock({
+    runDiscovery: async () => { throw new Error("boom"); },
+  }), { events: bus }));
+  h.element("literature-topic-input").value = "Topic";
+
+  await h.window.ScholarFlowLiteratureWatch.handleScan();
+
+  assert.equal(emitted, 0);
+});
+
+test("literature watch has data-preinit gating hooks on data sections", () => {
+  assert.ok(html.includes('id="topics-grid" data-preinit="true"'));
+  assert.ok(html.includes('id="papers-list" data-preinit="true"'));
+  assert.ok(html.includes('id="liveScanningBanner" data-preinit="true"'));
+});
+
+test("literature watch liveScanningBanner receives data-ready flag", () => {
+  const h = setup(apiMock());
+
+  assert.equal(h.element("liveScanningBanner").getAttribute("data-ready"), "true");
 });

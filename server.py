@@ -25,7 +25,7 @@ if not os.getenv("SCHOLARFLOW_STATE_PATH"):
         os.path.dirname(os.path.abspath(__file__)), "scholarflow_state", "stop.flag"
     )
 
-from agent.controller import SafetyController, AgentStatus
+from agent.controller import SafetyController, AgentStatus, WorkflowBusyError
 from agent.orchestrator import ScholarOrchestrator
 from db.init_db import initialize_database
 import db.repository as repo
@@ -408,6 +408,8 @@ class ScholarFlowRequestHandler(SimpleHTTPRequestHandler):
             self._handle_post()
         except ApiValidationError as exc:
             self._send_validation_error(exc)
+        except WorkflowBusyError as exc:
+            self._send_error(409, "workflow_busy", "Another workflow is currently running.", details={"reason": str(exc)})
         except Exception:
             self._log_exception()
             self._send_error(500, "internal_error", "Internal server error.")
@@ -494,6 +496,24 @@ class ScholarFlowRequestHandler(SimpleHTTPRequestHandler):
             is_fav = self._require_bool(body.get("is_favorite", True), "is_favorite", default=True)
             success = repo.toggle_paper_favorite(paper_id, is_fav)
             return self._send_json_response({"success": success, "is_favorite": is_fav})
+
+        if path.startswith("/api/papers/") and path.endswith("/status"):
+            paper_id = self._require_paper_id(path.split("/")[-2])
+            status = self._require_choice(body.get("status"), "status", PAPER_STATUSES)
+            success = repo.update_paper_status(paper_id, status)
+            if not success:
+                return self._send_error(404, "paper_not_found", "Paper not found.")
+            return self._send_json_response({"success": True, "paper_id": paper_id, "status": status})
+
+        if path.startswith("/api/reading-plans/") and path.endswith("/status"):
+            plan_id = self._require_paper_id(path.split("/")[-2], field="plan_id")
+            status = self._require_choice(body.get("status"), "status", PLAN_STATUSES)
+            success = repo.update_reading_plan_status(plan_id, status)
+            if not success:
+                return self._send_error(
+                    404, "reading_plan_not_found", "Reading plan not found."
+                )
+            return self._send_json_response({"success": True, "plan_id": plan_id, "status": status})
 
         if path == "/api/reading-plans":
             paper_id = self._require_paper_id(body.get("paper_id"))

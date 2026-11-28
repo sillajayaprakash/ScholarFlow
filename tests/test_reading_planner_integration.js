@@ -411,3 +411,361 @@ test("no fake data is present in the production screen", () => {
   assert.ok(!integrationScript.includes("localStorage"));
   assert.ok(!integrationScript.includes("sessionStorage"));
 });
+
+test("real library papers populate the paper selection control", async () => {
+  const h = setup(apiMock({
+    listPapers: async () => [
+      { id: 7, title: "First Paper" },
+      { id: 8, title: "Second Paper" },
+    ],
+  }));
+
+  await h.window.ScholarFlowReadingPlanner.loadPaperOptions();
+
+  const select = h.element("planner-paper-select");
+  const optionValues = select.children.map((child) => child.value);
+  assert.deepEqual(optionValues, ["7", "8"]);
+  assert.match(select.textContent, /First Paper/);
+  assert.match(select.textContent, /Second Paper/);
+});
+
+test("empty library shows a disabled-style placeholder option", async () => {
+  const h = setup(apiMock({ listPapers: async () => [] }));
+
+  await h.window.ScholarFlowReadingPlanner.loadPaperOptions();
+
+  const select = h.element("planner-paper-select");
+  assert.equal(select.children.length, 1);
+  assert.equal(select.children[0].value, "");
+  assert.match(select.textContent, /No papers available/);
+});
+
+test("form submission sends the correct payload to createReadingPlan", async () => {
+  let received = null;
+  const h = setup(apiMock({
+    listPapers: async () => [{ id: 7, title: "First Paper" }],
+    listReadingPlans: async () => [],
+    createReadingPlan: async (payload) => {
+      received = payload;
+      return { plan_id: 55, paper_id: payload.paper_id };
+    },
+  }));
+
+  await h.window.ScholarFlowReadingPlanner.loadPaperOptions();
+  h.element("planner-paper-select").value = "7";
+  h.element("planner-schedule-date").value = "2026-12-10";
+  h.element("planner-priority").value = "high";
+  h.element("planner-estimated-minutes").value = "25";
+  h.element("planner-notes").value = "Read before review";
+
+  await h.window.ScholarFlowReadingPlanner.handleCreateSubmit();
+
+  assert.equal(received.paper_id, 7);
+  assert.equal(received.scheduled_date, "2026-12-10");
+  assert.equal(received.priority, "high");
+  assert.equal(received.estimated_minutes, 25);
+  assert.equal(received.notes, "Read before review");
+});
+
+test("successful creation updates the displayed plan list and statistics", async () => {
+  let created = false;
+  const h = setup(apiMock({
+    listPapers: async () => [{ id: 7, title: "First Paper" }],
+    listReadingPlans: async () => (created ? [plan({ plan_id: 55, paper_id: 7, title: "Created Plan", plan_status: "pending", scheduled_date: "2026-12-10" })] : []),
+    createReadingPlan: async () => {
+      created = true;
+      return { plan_id: 55, paper_id: 7 };
+    },
+  }));
+
+  await h.window.ScholarFlowReadingPlanner.loadPaperOptions();
+  h.element("planner-paper-select").value = "7";
+  h.element("planner-schedule-date").value = "2026-12-10";
+
+  await h.window.ScholarFlowReadingPlanner.handleCreateSubmit();
+
+  assert.match(h.element("planner-task-stack").textContent, /Created Plan/);
+  assert.match(h.element("planner-stat-queue").textContent, /1 Tasks/);
+  assert.match(h.element("planner-create-feedback").textContent, /Reading task created/);
+});
+
+test("validation prevents invalid submission without calling the API", async () => {
+  let calls = 0;
+  const h = setup(apiMock({
+    listPapers: async () => [{ id: 7, title: "First Paper" }],
+    createReadingPlan: async () => {
+      calls += 1;
+      return { plan_id: 1 };
+    },
+  }));
+
+  await h.window.ScholarFlowReadingPlanner.loadPaperOptions();
+  h.element("planner-paper-select").value = "";
+  h.element("planner-schedule-date").value = "not-a-date";
+  h.element("planner-estimated-minutes").value = "999";
+
+  await h.window.ScholarFlowReadingPlanner.handleCreateSubmit();
+
+  assert.equal(calls, 0);
+  assert.match(h.element("planner-create-feedback").textContent, /Unable to create reading task/);
+});
+
+test("API errors are displayed without reporting fake success", async () => {
+  const h = setup(apiMock({
+    listPapers: async () => [{ id: 7, title: "First Paper" }],
+    createReadingPlan: async () => {
+      throw new Error("paper does not exist");
+    },
+    listReadingPlans: async () => [],
+  }));
+
+  await h.window.ScholarFlowReadingPlanner.loadPaperOptions();
+  h.element("planner-paper-select").value = "7";
+  h.element("planner-schedule-date").value = "2026-12-10";
+
+  await h.window.ScholarFlowReadingPlanner.handleCreateSubmit();
+
+  const feedback = h.element("planner-create-feedback").textContent;
+  assert.match(feedback, /Unable to create reading task: paper does not exist/);
+  assert.doesNotMatch(feedback, /Reading task created/);
+});
+
+test("duplicate form submission is prevented while a creation is pending", async () => {
+  let calls = 0;
+  let resolveCreate;
+  const pending = new Promise((resolve) => {
+    resolveCreate = resolve;
+  });
+  const h = setup(apiMock({
+    listPapers: async () => [{ id: 7, title: "First Paper" }],
+    listReadingPlans: async () => [],
+    createReadingPlan: () => {
+      calls += 1;
+      return pending;
+    },
+  }));
+
+  await h.window.ScholarFlowReadingPlanner.loadPaperOptions();
+  h.element("planner-paper-select").value = "7";
+  h.element("planner-schedule-date").value = "2026-12-10";
+
+  const first = h.window.ScholarFlowReadingPlanner.handleCreateSubmit();
+  const second = h.window.ScholarFlowReadingPlanner.handleCreateSubmit();
+
+  assert.equal(calls, 1);
+  resolveCreate({ plan_id: 99 });
+  await Promise.all([first, second]);
+});
+
+test("add task button opens the creation form", () => {
+  const h = setup(apiMock({ listPapers: async () => [] }));
+  const addBtn = h.element("planner-add-task-btn");
+  addBtn.listeners.click[0]();
+  assert.equal(h.element("planner-create-form").hidden, false);
+});
+
+function statusSelectOf(h, index = 0) {
+  const card = h.element("planner-task-stack").children[index];
+  const body = card.children[0];
+  const content = body.children[0];
+  const bottom = content.children[3];
+  const actions = bottom.children[1];
+  return actions.children[1];
+}
+
+test("each plan card exposes a status control reflecting the current status", async () => {
+  const h = setup(apiMock({
+    listReadingPlans: async () => [plan({ plan_id: 12, plan_status: "in_progress" })],
+  }));
+  await h.window.ScholarFlowReadingPlanner.loadPlans();
+  const select = statusSelectOf(h);
+  assert.equal(select.id, "planner-status-12");
+  assert.equal(select.value, "in_progress");
+});
+
+test("valid status update persists and refreshes the list", async () => {
+  let received = null;
+  let status = "pending";
+  const h = setup(apiMock({
+    listReadingPlans: async () => [plan({ plan_id: 12, plan_status: status, title: "Status Plan" })],
+    updateReadingPlanStatus: async (planId, next) => {
+      received = { planId, next };
+      status = next;
+      return { success: true };
+    },
+  }));
+  await h.window.ScholarFlowReadingPlanner.loadPlans();
+
+  const result = await h.window.ScholarFlowReadingPlanner.updatePlanStatus(12, "completed");
+
+  assert.equal(result.ok, true);
+  assert.equal(received.planId, 12);
+  assert.equal(received.next, "completed");
+  assert.equal(statusSelectOf(h).value, "completed");
+  assert.match(h.element("planner-task-stack").textContent, /Completed/);
+});
+
+test("invalid status is rejected without calling the API", async () => {
+  let calls = 0;
+  const h = setup(apiMock({
+    listReadingPlans: async () => [plan({ plan_id: 12 })],
+    updateReadingPlanStatus: async () => {
+      calls += 1;
+      return { success: true };
+    },
+  }));
+  await h.window.ScholarFlowReadingPlanner.loadPlans();
+
+  const result = await h.window.ScholarFlowReadingPlanner.updatePlanStatus(12, "urgent");
+
+  assert.equal(result.ok, false);
+  assert.equal(calls, 0);
+});
+
+test("nonexistent plan id surfaces an error and preserves status", async () => {
+  const h = setup(apiMock({
+    listReadingPlans: async () => [plan({ plan_id: 12, plan_status: "pending" })],
+    updateReadingPlanStatus: async () => {
+      throw new Error("Reading plan not found.");
+    },
+  }));
+  await h.window.ScholarFlowReadingPlanner.loadPlans();
+
+  const result = await h.window.ScholarFlowReadingPlanner.updatePlanStatus(12, "completed");
+
+  assert.equal(result.ok, false);
+  assert.equal(statusSelectOf(h).value, "pending");
+  assert.match(h.element("planner-create-feedback").textContent, /Reading plan not found/);
+});
+
+test("status control updates only after backend confirms success", async () => {
+  let resolveUpdate;
+  const pending = new Promise((resolve) => {
+    resolveUpdate = resolve;
+  });
+  let status = "pending";
+  const h = setup(apiMock({
+    listReadingPlans: async () => [plan({ plan_id: 12, plan_status: status, title: "Async Plan" })],
+    updateReadingPlanStatus: async (planId, next) => {
+      await pending;
+      status = next;
+      return { success: true };
+    },
+  }));
+  await h.window.ScholarFlowReadingPlanner.loadPlans();
+
+  const run = h.window.ScholarFlowReadingPlanner.updatePlanStatus(12, "in_progress");
+  assert.equal(statusSelectOf(h).value, "pending");
+
+  resolveUpdate();
+  await run;
+  assert.equal(statusSelectOf(h).value, "in_progress");
+});
+
+test("duplicate status updates are prevented while one is pending", async () => {
+  let calls = 0;
+  let resolveUpdate;
+  const pending = new Promise((resolve) => {
+    resolveUpdate = resolve;
+  });
+  const h = setup(apiMock({
+    listReadingPlans: async () => [plan({ plan_id: 12 })],
+    updateReadingPlanStatus: () => {
+      calls += 1;
+      return pending;
+    },
+  }));
+  await h.window.ScholarFlowReadingPlanner.loadPlans();
+
+  const first = h.window.ScholarFlowReadingPlanner.updatePlanStatus(12, "in_progress");
+  const second = h.window.ScholarFlowReadingPlanner.updatePlanStatus(12, "completed");
+
+  assert.equal(calls, 1);
+  const secondResult = await second;
+  assert.equal(secondResult.duplicate, true);
+  resolveUpdate({ success: true });
+  await first;
+});
+
+test("statistics refresh after a status update", async () => {
+  let status = "pending";
+  const h = setup(apiMock({
+    listReadingPlans: async () => [plan({ plan_id: 12, plan_status: status, scheduled_date: "2026-12-30", estimated_minutes: 30 })],
+    updateReadingPlanStatus: async (planId, next) => {
+      status = next;
+      return { success: true };
+    },
+  }));
+  await h.window.ScholarFlowReadingPlanner.loadPlans();
+  assert.match(h.element("planner-stat-completed").textContent, /0 Done/);
+
+  await h.window.ScholarFlowReadingPlanner.updatePlanStatus(12, "completed");
+
+  assert.match(h.element("planner-stat-completed").textContent, /1 Done/);
+});
+
+function makeBus() {
+  const listeners = Object.create(null);
+  return {
+    on(type, handler) {
+      if (!listeners[type]) listeners[type] = [];
+      listeners[type].push(handler);
+      return () => {};
+    },
+    emit(type, detail) {
+      (listeners[type] || []).slice().forEach((h) => h(detail || {}));
+    },
+  };
+}
+
+test("plan creation emits plans:changed after success", async () => {
+  const bus = makeBus();
+  const events = [];
+  bus.on("plans:changed", (d) => events.push(d));
+  const h = setup(Object.assign(apiMock({
+    listPapers: async () => [{ id: 7, title: "P" }],
+    createReadingPlan: async () => ({ plan_id: 5 }),
+  }), { events: bus }));
+  await h.window.ScholarFlowReadingPlanner.loadPaperOptions();
+  h.element("planner-paper-select").value = "7";
+  h.element("planner-schedule-date").value = "2026-12-10";
+
+  await h.window.ScholarFlowReadingPlanner.handleCreateSubmit();
+
+  assert.equal(events.length, 1);
+  assert.equal(events[0].source, "reading_planner");
+});
+
+test("failed creation does not emit plans:changed", async () => {
+  const bus = makeBus();
+  let emitted = 0;
+  bus.on("plans:changed", () => { emitted += 1; });
+  const h = setup(Object.assign(apiMock({
+    listPapers: async () => [{ id: 7, title: "P" }],
+    createReadingPlan: async () => { throw new Error("nope"); },
+  }), { events: bus }));
+  await h.window.ScholarFlowReadingPlanner.loadPaperOptions();
+  h.element("planner-paper-select").value = "7";
+  h.element("planner-schedule-date").value = "2026-12-10";
+
+  await h.window.ScholarFlowReadingPlanner.handleCreateSubmit();
+
+  assert.equal(emitted, 0);
+});
+
+test("external plans:changed refreshes planner but self event does not", async () => {
+  const bus = makeBus();
+  let listCalls = 0;
+  const h = setup(Object.assign(apiMock({
+    listReadingPlans: async () => { listCalls += 1; return []; },
+  }), { events: bus }));
+
+  bus.emit("plans:changed", { source: "dashboard" });
+  await new Promise((r) => setTimeout(r, 0));
+  const afterExternal = listCalls;
+  assert.ok(afterExternal >= 1);
+
+  bus.emit("plans:changed", { source: "reading_planner" });
+  await new Promise((r) => setTimeout(r, 0));
+  assert.equal(listCalls, afterExternal);
+});

@@ -652,6 +652,15 @@
   window.initReadingPlanner = function () {};
 
   const api = window.ScholarFlowAPI;
+  const SELF = "reading_planner";
+  const emitEvent = (type, detail) => {
+    if (api && api.events && typeof api.events.emit === "function") {
+      api.events.emit(type, Object.assign({ source: SELF }, detail || {}));
+    }
+  };
+  const onEvent = (type, handler) => {
+    if (api && api.events && typeof api.events.on === "function") api.events.on(type, handler);
+  };
   const byId = (id) => document.getElementById(id);
 
   const state = {
@@ -662,6 +671,9 @@
     createError: null,
     createSuccess: null,
     requestId: 0,
+    papers: [],
+    papersLoaded: false,
+    updatingPlanId: null,
   };
 
   const PRIORITY_LABELS = { high: "High Priority", medium: "Medium Priority", low: "Low Priority" };
@@ -822,6 +834,24 @@
     const actions = make("div", "flex items-center gap-space-sm self-end sm:self-auto");
     const mins = typeof plan.estimated_minutes === "number" ? `${plan.estimated_minutes} min est.` : "Estimate unavailable";
     actions.appendChild(make("span", "font-label-sm text-label-sm text-outline", mins));
+
+    if (isPositiveInt(plan.plan_id)) {
+      const statusSelect = make("select", "bg-surface-container text-on-surface font-label-sm text-label-sm p-1.5 rounded-lg focus:outline-none focus:bg-surface-container-high");
+      statusSelect.id = `planner-status-${plan.plan_id}`;
+      statusSelect.setAttribute("data-plan-id", String(plan.plan_id));
+      for (const [value, label] of [["pending", "Not Started"], ["in_progress", "In Progress"], ["completed", "Completed"]]) {
+        const opt = make("option", "", label);
+        opt.value = value;
+        statusSelect.appendChild(opt);
+      }
+      statusSelect.value = STATUS_LABELS[plan.plan_status] ? plan.plan_status : "pending";
+      if (state.updatingPlanId === plan.plan_id) statusSelect.disabled = true;
+      statusSelect.addEventListener("change", (event) => {
+        const next = event && event.target ? event.target.value : statusSelect.value;
+        updatePlanStatus(plan.plan_id, next);
+      });
+      actions.appendChild(statusSelect);
+    }
 
     if (isPositiveInt(plan.paper_id)) {
       const openBtn = make("button", "px-3 py-1 rounded-lg bg-surface-container text-on-surface font-label-sm text-label-sm hover:bg-surface-container-high flex items-center gap-1", "Open Paper");
@@ -1008,6 +1038,7 @@
       state.createSuccess = `Reading task created (plan ${result && result.plan_id !== undefined ? result.plan_id : "?"}).`;
       state.createError = null;
       renderCreateFeedback();
+      emitEvent("plans:changed");
       await loadPlans();
       return { ok: true, result };
     } catch (error) {
@@ -1017,6 +1048,36 @@
       return { ok: false };
     } finally {
       state.creating = false;
+    }
+  }
+
+  async function updatePlanStatus(planId, status) {
+    if (state.updatingPlanId !== null) return { ok: false, duplicate: true };
+    if (!isPositiveInt(planId)) return { ok: false };
+    if (!["pending", "in_progress", "completed"].includes(status)) {
+      state.createError = { message: "status must be one of pending, in_progress, completed." };
+      state.createSuccess = null;
+      renderCreateFeedback();
+      return { ok: false };
+    }
+    state.updatingPlanId = planId;
+    state.createError = null;
+    state.createSuccess = null;
+    renderCreateFeedback();
+    renderTasks();
+    try {
+      await api.updateReadingPlanStatus(planId, status);
+      emitEvent("plans:changed");
+      await loadPlans();
+      return { ok: true };
+    } catch (error) {
+      state.createError = { message: error && error.message ? error.message : "Request failed." };
+      state.createSuccess = null;
+      renderCreateFeedback();
+      renderTasks();
+      return { ok: false };
+    } finally {
+      state.updatingPlanId = null;
     }
   }
 
@@ -1054,12 +1115,182 @@
     }
   }
 
+  function ensureCreateForm() {
+    if (byId("planner-create-form")) return byId("planner-create-form");
+    const actions = byId("planner-actions");
+    if (!actions || !actions.parentNode) return null;
+    const form = make("form", "bg-surface-container-low rounded-xl p-space-md shadow-sm flex flex-col gap-space-sm mt-space-sm");
+    form.id = "planner-create-form";
+    form.hidden = true;
+
+    const header = make("div", "flex items-center justify-between");
+    header.appendChild(make("h3", "font-headline-sm text-[15px] font-semibold text-on-surface", "Schedule a Reading Task"));
+    form.appendChild(header);
+
+    const grid = make("div", "grid grid-cols-1 md:grid-cols-2 gap-space-sm");
+
+    const paperField = make("div", "flex flex-col gap-space-xs md:col-span-2");
+    paperField.appendChild(make("label", "font-label-sm text-label-sm text-outline uppercase tracking-wider", "Paper"));
+    const paperSelect = make("select", "w-full bg-surface-container-lowest text-on-surface text-body-sm font-body-sm p-2 rounded-lg focus:outline-none focus:bg-surface-container");
+    paperSelect.id = "planner-paper-select";
+    paperField.appendChild(paperSelect);
+    grid.appendChild(paperField);
+
+    const dateField = make("div", "flex flex-col gap-space-xs");
+    dateField.appendChild(make("label", "font-label-sm text-label-sm text-outline uppercase tracking-wider", "Scheduled Date"));
+    const dateInput = make("input", "w-full bg-surface-container-lowest text-on-surface text-body-sm font-body-sm p-2 rounded-lg focus:outline-none focus:bg-surface-container");
+    dateInput.id = "planner-schedule-date";
+    dateInput.type = "date";
+    dateField.appendChild(dateInput);
+    grid.appendChild(dateField);
+
+    const priorityField = make("div", "flex flex-col gap-space-xs");
+    priorityField.appendChild(make("label", "font-label-sm text-label-sm text-outline uppercase tracking-wider", "Priority"));
+    const prioritySelect = make("select", "w-full bg-surface-container-lowest text-on-surface text-body-sm font-body-sm p-2 rounded-lg focus:outline-none focus:bg-surface-container");
+    prioritySelect.id = "planner-priority";
+    for (const [value, label] of [["low", "Low"], ["medium", "Medium"], ["high", "High"]]) {
+      const opt = make("option", "", label);
+      opt.value = value;
+      prioritySelect.appendChild(opt);
+    }
+    prioritySelect.value = "medium";
+    priorityField.appendChild(prioritySelect);
+    grid.appendChild(priorityField);
+
+    const minutesField = make("div", "flex flex-col gap-space-xs");
+    minutesField.appendChild(make("label", "font-label-sm text-label-sm text-outline uppercase tracking-wider", "Estimated Minutes"));
+    const minutesInput = make("input", "w-full bg-surface-container-lowest text-on-surface text-body-sm font-body-sm p-2 rounded-lg focus:outline-none focus:bg-surface-container");
+    minutesInput.id = "planner-estimated-minutes";
+    minutesInput.type = "number";
+    minutesInput.min = "1";
+    minutesInput.max = "240";
+    minutesInput.value = "30";
+    minutesField.appendChild(minutesInput);
+    grid.appendChild(minutesField);
+
+    const notesField = make("div", "flex flex-col gap-space-xs md:col-span-2");
+    notesField.appendChild(make("label", "font-label-sm text-label-sm text-outline uppercase tracking-wider", "Notes"));
+    const notesInput = make("textarea", "w-full bg-surface-container-lowest text-on-surface text-body-sm font-body-sm p-2 rounded-lg focus:outline-none focus:bg-surface-container");
+    notesInput.id = "planner-notes";
+    notesInput.rows = 2;
+    notesField.appendChild(notesInput);
+    grid.appendChild(notesField);
+
+    form.appendChild(grid);
+
+    const actionsRow = make("div", "flex items-center justify-end gap-space-sm");
+    const cancelBtn = make("button", "px-space-md py-1.5 rounded-lg bg-surface-container text-on-surface-variant font-label-sm text-label-sm font-medium", "Cancel");
+    cancelBtn.type = "button";
+    cancelBtn.id = "planner-create-cancel";
+    cancelBtn.addEventListener("click", () => closeCreateForm());
+    actionsRow.appendChild(cancelBtn);
+    const submitBtn = make("button", "px-space-md py-1.5 rounded-lg bg-primary-container text-on-primary-container font-label-sm text-label-sm font-medium", "Save Reading Task");
+    submitBtn.type = "submit";
+    submitBtn.id = "planner-create-submit";
+    actionsRow.appendChild(submitBtn);
+    form.appendChild(actionsRow);
+
+    form.addEventListener("submit", (event) => {
+      if (event && typeof event.preventDefault === "function") event.preventDefault();
+      handleCreateSubmit();
+    });
+
+    actions.parentNode.insertBefore(form, actions.nextSibling);
+    return form;
+  }
+
+  function openCreateForm() {
+    const form = ensureCreateForm();
+    if (!form) return;
+    form.hidden = false;
+    loadPaperOptions();
+  }
+
+  function closeCreateForm() {
+    const form = byId("planner-create-form");
+    if (form) form.hidden = true;
+  }
+
+  function renderPaperOptions(papers) {
+    const select = byId("planner-paper-select");
+    if (!select) return;
+    reset(select);
+    const list = Array.isArray(papers) ? papers : [];
+    if (list.length === 0) {
+      const opt = make("option", "", "No papers available in the library");
+      opt.value = "";
+      select.appendChild(opt);
+      return;
+    }
+    for (const paper of list) {
+      if (!paper || !isPositiveInt(paper.id)) continue;
+      const opt = make("option", "", paper.title ? String(paper.title) : `Paper ${paper.id}`);
+      opt.value = String(paper.id);
+      select.appendChild(opt);
+    }
+  }
+
+  async function loadPaperOptions() {
+    if (!api || typeof api.listPapers !== "function") return;
+    if (state.papersLoaded) return;
+    try {
+      const papers = await api.listPapers({});
+      state.papers = Array.isArray(papers) ? papers : [];
+      state.papersLoaded = true;
+      renderPaperOptions(state.papers);
+    } catch (error) {
+      state.createError = { message: error && error.message ? error.message : "Unable to load papers." };
+      state.createSuccess = null;
+      renderCreateFeedback();
+    }
+  }
+
+  function readCreateForm() {
+    const select = byId("planner-paper-select");
+    const dateInput = byId("planner-schedule-date");
+    const prioritySelect = byId("planner-priority");
+    const minutesInput = byId("planner-estimated-minutes");
+    const notesInput = byId("planner-notes");
+    const paperId = select && select.value ? parseInt(select.value, 10) : undefined;
+    const minutesRaw = minutesInput && typeof minutesInput.value === "string" && minutesInput.value !== ""
+      ? parseInt(minutesInput.value, 10)
+      : undefined;
+    return {
+      paper_id: Number.isNaN(paperId) ? undefined : paperId,
+      scheduled_date: dateInput ? dateInput.value : undefined,
+      priority: prioritySelect && prioritySelect.value ? prioritySelect.value : undefined,
+      estimated_minutes: Number.isNaN(minutesRaw) ? undefined : minutesRaw,
+      notes: notesInput && notesInput.value ? notesInput.value : undefined,
+    };
+  }
+
+  async function handleCreateSubmit() {
+    if (state.creating) return;
+    const submitBtn = byId("planner-create-submit");
+    if (submitBtn) submitBtn.disabled = true;
+    try {
+      const result = await createPlan(readCreateForm());
+      if (result && result.ok) {
+        closeCreateForm();
+        const form = byId("planner-create-form");
+        if (form) form.reset ? form.reset() : null;
+      }
+    } finally {
+      if (submitBtn) submitBtn.disabled = false;
+    }
+  }
+
   function setupStaticControls() {
     const aiBtn = byId("planner-ai-plan-btn");
     if (aiBtn) {
       aiBtn.disabled = true;
       aiBtn.title = "Automated weekly planning is not supported by the current API";
     }
+    const addBtn = byId("planner-add-task-btn");
+    if (addBtn) {
+      addBtn.addEventListener("click", () => openCreateForm());
+    }
+    ensureCreateForm();
     markUnsupported();
   }
 
@@ -1086,9 +1317,7 @@
 
     const addBtn = byId("planner-add-task-btn");
     if (addBtn) {
-      addBtn.addEventListener("click", () => {
-        setGlobalStatus("Task creation requires a paper_id, scheduled_date, priority, and estimated_minutes. Use the API contract; inline scheduling UI is not available.", "info");
-      });
+      addBtn.addEventListener("click", () => openCreateForm());
     }
 
     setupStaticControls();
@@ -1108,8 +1337,23 @@
     renderStats,
     deriveStats,
     validateCreateInput,
+    openCreateForm,
+    closeCreateForm,
+    loadPaperOptions,
+    renderPaperOptions,
+    handleCreateSubmit,
+    readCreateForm,
+    ensureCreateForm,
+    updatePlanStatus,
     state,
   };
+
+  const reloadFromEvent = (detail) => {
+    if (detail && detail.source === SELF) return;
+    loadPlans();
+  };
+  onEvent("plans:changed", reloadFromEvent);
+  onEvent("papers:changed", reloadFromEvent);
 
   setupStaticControls();
   if (document.readyState === "loading") {

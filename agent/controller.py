@@ -34,6 +34,10 @@ class ControllerStoppedError(RuntimeError):
     """Raised when a run is rejected because the controller is stopped."""
 
 
+class WorkflowBusyError(RuntimeError):
+    """Raised when a workflow is rejected because another run is active."""
+
+
 class ToolDeniedError(Exception):
     """Raised when an unauthorized tool is invoked."""
 
@@ -224,7 +228,7 @@ class SafetyController:
             if self._stop_token.is_stopped():
                 rejected = True
             elif self._current_run is not None and self._current_run.status == AgentStatus.RUNNING:
-                raise RuntimeError(
+                raise WorkflowBusyError(
                     f"Cannot start '{workflow_type}': Workflow '{self._current_run.workflow_type}' "
                     f"(Run ID: {self._current_run.run_id}) is currently running."
                 )

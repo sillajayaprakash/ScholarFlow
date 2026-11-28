@@ -86,7 +86,19 @@ def _get_api_client():
     
     # Import google-genai
     from google import genai
-    return genai.Client(api_key=api_key)
+    from google.genai import types
+
+    # Finite, configurable request timeout (milliseconds) so a hung provider
+    # call cannot block a workflow indefinitely. Cooperative STOP still cannot
+    # interrupt an in-flight request; the timeout bounds its duration.
+    try:
+        timeout_ms = int(os.getenv("GEMINI_TIMEOUT_MS", "60000"))
+    except (TypeError, ValueError):
+        timeout_ms = 60000
+    return genai.Client(
+        api_key=api_key,
+        http_options=types.HttpOptions(timeout=timeout_ms),
+    )
 
 
 def _clean_json_markdown(raw_output: str) -> str:

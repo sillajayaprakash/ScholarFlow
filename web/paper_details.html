@@ -45,7 +45,7 @@
 <span class="material-symbols-outlined text-[16px] text-secondary">calendar_today</span>
 <span>Plan Reading</span>
 </button>
-<button class="flex items-center gap-1.5 px-space-sm py-1.5 rounded-lg bg-surface-container-high hover:bg-surface-variant text-on-surface font-body-sm text-body-sm transition-colors" id="markReadBtn" onclick="toggleReadState()">
+<button class="flex items-center gap-1.5 px-space-sm py-1.5 rounded-lg bg-surface-container-high hover:bg-surface-variant text-on-surface font-body-sm text-body-sm transition-colors" id="markReadBtn">
 <span class="material-symbols-outlined text-[16px] text-outline" id="markReadIcon">check_circle</span>
 <span id="markReadText">Mark as Read</span>
 </button>
@@ -818,7 +818,16 @@ Key question: Will the tactician value function hold under unbounded existential
   window.initPaperDetails = function () {};
 
   const api = window.ScholarFlowAPI;
-  const state = { paper: null, loading: false, analyzing: false, favoriting: false };
+  const state = { paper: null, loading: false, analyzing: false, favoriting: false, markingRead: false };
+  const SELF = "paper_details";
+  const emitEvent = (type, detail) => {
+    if (api && api.events && typeof api.events.emit === "function") {
+      api.events.emit(type, Object.assign({ source: SELF }, detail || {}));
+    }
+  };
+  const onEvent = (type, handler) => {
+    if (api && api.events && typeof api.events.on === "function") api.events.on(type, handler);
+  };
   const byId = (id) => document.getElementById(id);
   const setText = (id, value) => {
     const node = byId(id);
@@ -915,6 +924,20 @@ Key question: Will the tactician value function hold under unbounded existential
     setText("favorite-icon", favorite ? "bookmark" : "bookmark_border");
     const button = byId("favorite-btn");
     if (button) button.title = favorite ? "Remove favorite" : "Add favorite";
+  }
+
+  function isPaperRead(paper) {
+    if (!paper) return false;
+    return paper.status !== undefined && paper.status !== null && paper.status !== "unread";
+  }
+
+  function renderReadStatus() {
+    const paper = state.paper;
+    const read = isPaperRead(paper);
+    setText("markReadText", read ? "Mark as Unread" : "Mark as Read");
+    setText("markReadIcon", read ? "check_circle" : "radio_button_unchecked");
+    const button = byId("markReadBtn");
+    if (button) button.title = read ? "Mark as unread" : "Mark as read";
   }
 
   function renderOpenOriginal() {
@@ -1029,6 +1052,7 @@ Key question: Will the tactician value function hold under unbounded existential
     state.paper = paper;
     renderMeta(paper);
     renderFavorite();
+    renderReadStatus();
     renderOpenOriginal();
     renderAnalysis(paper);
   }
@@ -1048,6 +1072,7 @@ Key question: Will the tactician value function hold under unbounded existential
     disableControl("open-original-btn", "Invalid paper ID.");
     disableControl("favorite-btn", "Invalid paper ID.");
     disableControl("analyze-btn", "Invalid paper ID.");
+    disableControl("markReadBtn", "Invalid paper ID.");
   }
 
   function showNotFound() {
@@ -1064,6 +1089,7 @@ Key question: Will the tactician value function hold under unbounded existential
     disableControl("open-original-btn", "Paper not found.");
     disableControl("favorite-btn", "Paper not found.");
     disableControl("analyze-btn", "Paper not found.");
+    disableControl("markReadBtn", "Paper not found.");
   }
 
   function showLoadError(error) {
@@ -1080,6 +1106,7 @@ Key question: Will the tactician value function hold under unbounded existential
     disableControl("open-original-btn", "Paper unavailable.");
     disableControl("favorite-btn", "Paper unavailable.");
     disableControl("analyze-btn", "Paper unavailable.");
+    disableControl("markReadBtn", "Paper unavailable.");
   }
 
   async function loadPaper() {
@@ -1138,6 +1165,7 @@ Key question: Will the tactician value function hold under unbounded existential
       if (!updated || !updated.analysis) throw new Error("Analysis did not persist.");
       renderPaper(updated);
       setText("inspector-status-text", "Analyzed");
+      emitEvent("papers:changed");
     } catch (error) {
       setText("inspector-status-text", "Analysis failed");
       sectionError(byId("analysis-content"), `Analysis failed: ${errorText(error)}`, handleAnalyze);
@@ -1159,6 +1187,7 @@ Key question: Will the tactician value function hold under unbounded existential
       state.paper.is_favorite = next;
       renderFavorite();
       setText("inspector-status-text", next ? "Favorited" : "Favorite removed");
+      emitEvent("papers:changed");
     } catch (error) {
       setText("inspector-status-text", "Favorite failed");
       sectionError(byId("analysis-content"), `Favorite update failed: ${errorText(error)}`, handleFavorite);
@@ -1168,10 +1197,31 @@ Key question: Will the tactician value function hold under unbounded existential
     }
   }
 
+  async function handleMarkRead() {
+    if (!state.paper || state.markingRead) return;
+    state.markingRead = true;
+    const button = byId("markReadBtn");
+    setButtonLoading(button, true);
+    const nextStatus = isPaperRead(state.paper) ? "unread" : "reading";
+    try {
+      const result = await api.updatePaperStatus(state.paper.id, nextStatus);
+      if (!result || result.success !== true) throw new Error("Status update did not succeed.");
+      state.paper.status = result.status || nextStatus;
+      renderReadStatus();
+      setText("inspector-status-text", nextStatus === "unread" ? "Marked unread" : "Marked read");
+      emitEvent("papers:changed");
+    } catch (error) {
+      setText("inspector-status-text", "Status update failed");
+      sectionError(byId("analysis-content"), `Status update failed: ${errorText(error)}`, handleMarkRead);
+    } finally {
+      state.markingRead = false;
+      if (state.paper) setButtonLoading(button, false);
+    }
+  }
+
   function markUnsupported() {
     [
       "plan-reading-btn",
-      "markReadBtn",
       "cite-btn",
       "btnStateCompleted",
       "btnStateRunning",
@@ -1208,12 +1258,20 @@ Key question: Will the tactician value function hold under unbounded existential
   if (analyzeButton) analyzeButton.addEventListener("click", handleAnalyze);
   const favoriteButton = byId("favorite-btn");
   if (favoriteButton) favoriteButton.addEventListener("click", handleFavorite);
+  const markReadButton = byId("markReadBtn");
+  if (markReadButton) markReadButton.addEventListener("click", handleMarkRead);
+  const reloadFromEvent = (detail) => {
+    if (detail && detail.source === SELF) return;
+    loadPaper();
+  };
+  onEvent("papers:changed", reloadFromEvent);
   markUnsupported();
 
   window.ScholarFlowPaperDetails = {
     load: loadPaper,
     analyze: handleAnalyze,
     favorite: handleFavorite,
+    markRead: handleMarkRead,
     renderPaper,
     state,
   };

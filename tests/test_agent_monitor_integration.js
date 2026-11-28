@@ -429,3 +429,30 @@ test("unsupported controls are not offered", () => {
   assert.ok(!html.includes("Inspect Raw Prompts"));
   assert.ok(!html.includes("Skip Step"));
 });
+
+test("agent monitor has data-preinit gating hooks on all sections", () => {
+  assert.ok(html.includes('id="agent-kpi-grid" data-preinit="true"'));
+  assert.ok(html.includes('id="agent-main" data-preinit="true"'));
+  assert.ok(html.includes('id="agent-sidebar" data-preinit="true"'));
+});
+
+test("agent monitor sets data-ready on all gated sections after successful loadStatus", async () => {
+  const h = setup(apiMock({ getAgentStatus: async () => status() }));
+
+  await h.window.ScholarFlowAgentMonitor.loadStatus();
+
+  assert.equal(h.element("agent-kpi-grid").getAttribute("data-ready"), "true");
+  assert.equal(h.element("agent-main").getAttribute("data-ready"), "true");
+  assert.equal(h.element("agent-sidebar").getAttribute("data-ready"), "true");
+});
+
+test("agent monitor keeps all sections ready after handled API error", async () => {
+  const h = setup(apiMock({ getAgentStatus: async () => { throw new Error("boom"); } }));
+
+  await h.window.ScholarFlowAgentMonitor.loadStatus();
+
+  assert.equal(h.element("agent-kpi-grid").getAttribute("data-ready"), "true");
+  assert.equal(h.element("agent-main").getAttribute("data-ready"), "true");
+  assert.equal(h.element("agent-sidebar").getAttribute("data-ready"), "true");
+  assert.match(h.element("agent-main").textContent, /Unable to load agent status: boom/);
+});

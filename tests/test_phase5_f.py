@@ -122,12 +122,12 @@ class Phase5FIntegrityTests(unittest.TestCase):
             repo.insert_analysis(paper_id=999, db_path=self.db_path, **self._analysis_args())
         self.assertEqual(self._rows("SELECT id FROM analyses"), [])
 
-    # 4. Multiple analyses for one paper (documents current gap; not desirable)
-    def test_multiple_analyses_per_paper_current_behavior(self):
+    # 4. Idempotent re-analysis for one paper (updates existing row, no duplicate)
+    def test_reanalysis_updates_existing_row_no_duplicate(self):
         pid = self._insert()
         repo.insert_analysis(paper_id=pid, db_path=self.db_path, **self._analysis_args())
         repo.insert_analysis(paper_id=pid, db_path=self.db_path, **self._analysis_args())
-        self.assertEqual(len(self._rows("SELECT id FROM analyses WHERE paper_id=?", (pid,))), 2)
+        self.assertEqual(len(self._rows("SELECT id FROM analyses WHERE paper_id=?", (pid,))), 1)
 
     # 5. Analysis insertion and paper status consistency
     def test_analysis_sets_paper_analyzed(self):

@@ -214,8 +214,27 @@ def insert_analysis(
         model_name.strip(),
     )
     with get_db_context(db_path) as conn:
-        cursor = conn.execute(query, params)
-        analysis_id = cursor.lastrowid
+        existing = conn.execute(
+            "SELECT id FROM analyses WHERE paper_id = ? ORDER BY id LIMIT 1;",
+            (paper_id,),
+        ).fetchone()
+        if existing is not None:
+            # Idempotent re-analysis: update the existing record instead of
+            # inserting a duplicate row for the same paper.
+            analysis_id = existing["id"]
+            conn.execute(
+                """
+                UPDATE analyses SET
+                    summary = ?, research_problem = ?, methodology = ?,
+                    key_findings = ?, limitations = ?, contributions = ?,
+                    relevance_explanation = ?, model_name = ?
+                WHERE id = ?;
+                """,
+                params[1:] + (analysis_id,),
+            )
+        else:
+            cursor = conn.execute(query, params)
+            analysis_id = cursor.lastrowid
         # Automatically update the paper's status to 'analyzed'
         conn.execute("UPDATE papers SET status = 'analyzed' WHERE id = ?;", (paper_id,))
         return analysis_id

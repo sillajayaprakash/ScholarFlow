@@ -23,6 +23,7 @@
 </div>
 </div>
 <div class="flex items-center gap-space-sm flex-wrap">
+<input class="bg-surface-container-lowest text-on-surface placeholder:text-outline text-body-sm font-body-sm px-space-md py-space-sm rounded-lg focus:outline-none focus:bg-surface-container w-full sm:w-64" id="dashboard-topic-input" type="text" maxlength="200" placeholder="Research topic, e.g. Autonomous AI Agents"/>
 <button class="px-space-md py-space-sm rounded-lg bg-surface-container-high hover:bg-surface-variant text-on-surface font-body-sm text-body-sm flex items-center gap-space-xs transition-colors shadow-sm" id="configure-pipelines-btn" type="button">
 <span class="material-symbols-outlined text-[18px]">tune</span>
 <span>Configure Pipelines</span>
@@ -558,6 +559,15 @@
 
   const api = window.ScholarFlowAPI;
   const state = { scanRunning: false, loading: false };
+  const SELF = "dashboard";
+  const emitEvent = (type, detail) => {
+    if (api && api.events && typeof api.events.emit === "function") {
+      api.events.emit(type, Object.assign({ source: SELF }, detail || {}));
+    }
+  };
+  const onEvent = (type, handler) => {
+    if (api && api.events && typeof api.events.on === "function") api.events.on(type, handler);
+  };
   const byId = (id) => document.getElementById(id);
   const setText = (id, value) => {
     const node = byId(id);
@@ -741,6 +751,7 @@
         bookmark.appendChild(make("span", "material-symbols-outlined text-[18px]", next ? "bookmark" : "bookmark_border"));
         bookmark.title = next ? "Remove bookmark" : "Bookmark";
         setGlobalStatus(next ? "Paper saved to library." : "Paper removed from library.", "success");
+        emitEvent("papers:changed");
       }));
       actions.appendChild(bookmark);
 
@@ -777,6 +788,7 @@
           throw new Error(result && Array.isArray(result.errors) && result.errors.length ? result.errors.join(", ") : "Analysis did not complete.");
         }
         setGlobalStatus("Analysis completed.", "success");
+        emitEvent("papers:changed");
       }));
       actionWrap.appendChild(summary);
 
@@ -790,6 +802,7 @@
         const result = await api.setPaperFavorite(paper.id, true);
         if (!result || result.success !== true) throw new Error("Paper could not be saved.");
         setGlobalStatus("Paper saved to library.", "success");
+        emitEvent("papers:changed");
       }));
       actionWrap.appendChild(save);
 
@@ -965,17 +978,29 @@
 
   async function handleRunScan() {
     if (state.scanRunning || !api) return;
+    const topicInput = byId("dashboard-topic-input");
+    const rawTopic = topicInput && typeof topicInput.value === "string" ? topicInput.value : "";
+    const topic = rawTopic.trim();
+    if (!topic) {
+      setGlobalStatus("Enter a research topic before running a scan.", "error");
+      return;
+    }
+    if (topic.length > 200) {
+      setGlobalStatus("Research topic must be 200 characters or fewer.", "error");
+      return;
+    }
     state.scanRunning = true;
     const button = byId("run-scan-btn");
     setButtonLoading(button, true, "Running...");
     setGlobalStatus("Running research scan...", "info");
     try {
-      const result = await api.runDiscovery({ topic: "Autonomous AI Agents", max_papers: 5 });
+      const result = await api.runDiscovery({ topic, max_papers: 5 });
       if (!result || result.status !== "COMPLETED") {
         const detail = result && Array.isArray(result.errors) && result.errors.length ? result.errors.join(", ") : "No completion status returned.";
         throw new Error(`Scan did not complete: ${detail}`);
       }
       setGlobalStatus(`Scan complete: ${formatNumber(result.papers_saved)} papers saved.`, "success");
+      emitEvent("papers:changed");
       await initDashboardData();
     } catch (error) {
       setGlobalStatus(`Scan failed: ${errorText(error)}`, "error");
@@ -1044,6 +1069,13 @@
   if (retryButton) retryButton.addEventListener("click", initDashboardData);
   const runScanButton = byId("run-scan-btn");
   if (runScanButton) runScanButton.addEventListener("click", handleRunScan);
+  const reloadFromEvent = (detail) => {
+    if (detail && detail.source === SELF) return;
+    initDashboardData();
+  };
+  onEvent("papers:changed", reloadFromEvent);
+  onEvent("plans:changed", reloadFromEvent);
+  onEvent("briefs:changed", reloadFromEvent);
   markUnsupportedControls();
 
   window.ScholarFlowDashboard = {
