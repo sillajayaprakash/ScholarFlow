@@ -14,19 +14,19 @@
 <p class="font-body-md text-body-md text-on-surface-variant">Your AI-generated summary of the latest research, discoveries, and trends.</p>
 </div>
 <div class="flex flex-wrap items-center gap-space-sm">
-<div class="flex items-center bg-surface-container rounded-lg p-space-xs shadow-sm">
-<button class="p-1.5 rounded text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors flex items-center justify-center" id="prev-week-btn" title="Previous Week" type="button">
+<div class="flex items-center bg-surface-container rounded-lg p-space-xs shadow-sm" id="brief-week-nav">
+<button class="p-1.5 rounded text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors flex items-center justify-center" id="prev-week-btn" title="Previous Week" type="button" disabled>
 <span class="material-symbols-outlined text-[18px]">chevron_left</span>
 </button>
 <div class="px-space-md py-1 flex items-center gap-space-xs">
 <span class="material-symbols-outlined text-[16px] text-primary">calendar_today</span>
-<span class="font-label-md text-label-md text-on-surface whitespace-nowrap" id="week-range-label">Week 08 · Feb 17 – Feb 23, 2025</span>
+<span class="font-label-md text-label-md text-on-surface whitespace-nowrap" id="week-range-label">Loading briefs...</span>
 </div>
-<button class="p-1.5 rounded text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors flex items-center justify-center" id="next-week-btn" title="Next Week" type="button">
+<button class="p-1.5 rounded text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors flex items-center justify-center" id="next-week-btn" title="Next Week" type="button" disabled>
 <span class="material-symbols-outlined text-[18px]">chevron_right</span>
 </button>
 </div>
-<button class="px-space-md py-space-sm rounded-lg bg-surface-container-high hover:bg-surface-variant text-on-surface font-body-sm text-body-sm font-medium transition-colors flex items-center gap-space-xs shadow-sm" type="button">
+<button class="px-space-md py-space-sm rounded-lg bg-surface-container-high hover:bg-surface-variant text-on-surface font-body-sm text-body-sm font-medium transition-colors flex items-center gap-space-xs shadow-sm" type="button" id="export-brief-btn" disabled>
 <span class="material-symbols-outlined text-[16px]">ios_share</span>
 <span>Export Report</span>
 </button>
@@ -36,7 +36,7 @@
 </button>
 </div>
 </div>
-<div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-gutter">
+<div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-gutter" id="brief-kpi-grid">
 <div class="bg-surface-container rounded-xl p-space-lg flex flex-col justify-between gap-space-sm shadow-sm hover:bg-surface-container-high transition-colors">
 <div class="flex items-center justify-between">
 <span class="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider">Papers Discovered this Week</span>
@@ -78,494 +78,353 @@
 </div>
 </div>
 </div>
-<div class="grid grid-cols-1 lg:grid-cols-12 gap-gutter items-start">
-<div class="lg:col-span-8 flex flex-col gap-space-xl min-w-0">
-<section class="bg-surface-container rounded-xl p-space-lg flex flex-col gap-space-md shadow-md relative overflow-hidden">
-<div class="absolute top-0 right-0 w-64 h-64 bg-primary/5 rounded-full blur-3xl -mr-16 -mt-16 pointer-events-none"></div>
-<div class="flex items-center justify-between relative z-10">
-<div class="flex items-center gap-space-sm">
-<span class="font-label-sm text-label-sm text-primary bg-primary/10 px-space-sm py-0.5 rounded">01</span>
-<h2 class="font-headline-md text-headline-md text-on-surface">This Week in Research</h2>
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-gutter items-start" id="brief-layout">
+<div class="lg:col-span-8 flex flex-col gap-space-xl min-w-0" id="brief-main"></div>
+<aside class="lg:col-span-4 flex flex-col gap-space-lg" id="brief-sidebar"></aside>
 </div>
-<span class="font-label-sm text-label-sm text-secondary flex items-center gap-space-xs">
-<span class="w-1.5 h-1.5 rounded-full bg-secondary"></span>
-            Executive Synthesis
-          </span>
 </div>
-<div class="flex flex-col gap-space-md font-body-md text-body-md text-on-surface-variant leading-relaxed relative z-10">
-<p>
-            This week marked a decisive shift in <span class="text-on-surface font-medium">formal verification and autonomous theorem proving</span>, led by dual-loop neural architectures operating directly inside Lean 4 kernels. Rather than relying on single-pass tactic generation, top-performing systems now pair neural proof search with deterministic kernel feedback, yielding substantial gains on Mathlib4 benchmarks. Simultaneously, decentralized multi-agent research introduced topology-aware communication pruning, reducing inter-agent message overhead from quadratic to sub-quadratic complexity without sacrificing consensus stability.
-          </p>
-<p>
-            A clear architectural pattern is emerging across otherwise distinct domains: <span class="text-on-surface font-medium">self-correction via grounded execution environments</span> is replacing token-level heuristic reflection. Whether evaluating tool-use trajectories in recursive sandboxes or preserving narrative coherence across 100k+ token corpora via Hierarchical Graph-RAG, models are increasingly anchored to verifiable intermediate states rather than unconstrained chain-of-thought.
-          </p>
-<p>
-            For autonomous research systems, these developments signal that reliable long-horizon synthesis is becoming tractable. By combining structured graph retrieval with execution-verified reasoning loops, ScholarFlow-class agents can now audit multi-paper claims, detect methodological contradictions, and propose falsifiable experimental hypotheses with measurably lower hallucination rates.
-          </p>
-</div>
-</section>
-<section class="flex flex-col gap-space-md">
-<div class="flex items-center justify-between">
-<div class="flex items-center gap-space-sm">
-<span class="font-label-sm text-label-sm text-primary bg-primary/10 px-space-sm py-0.5 rounded">02</span>
-<h2 class="font-headline-md text-headline-md text-on-surface">Trending Research Topics</h2>
-</div>
-<span class="font-label-sm text-label-sm text-outline">4 Primary Clusters</span>
-</div>
-<div class="grid grid-cols-1 md:grid-cols-2 gap-gutter">
-<div class="bg-surface-container rounded-xl p-space-lg flex flex-col gap-space-sm hover:bg-surface-container-high transition-colors shadow-sm">
-<div class="flex items-start justify-between gap-space-sm">
-<h3 class="font-headline-sm text-headline-sm text-on-surface">AI Agents</h3>
-<span class="font-label-sm text-label-sm text-secondary bg-secondary/10 px-space-sm py-0.5 rounded whitespace-nowrap">14 papers · Growing</span>
-</div>
-<p class="font-body-sm text-body-sm text-on-surface-variant">Shifting toward dual-loop reflection and formal tool-use sandboxes.</p>
-</div>
-<div class="bg-surface-container rounded-xl p-space-lg flex flex-col gap-space-sm hover:bg-surface-container-high transition-colors shadow-sm">
-<div class="flex items-start justify-between gap-space-sm">
-<h3 class="font-headline-sm text-headline-sm text-on-surface">Multi-Agent Systems</h3>
-<span class="font-label-sm text-label-sm text-secondary bg-secondary/10 px-space-sm py-0.5 rounded whitespace-nowrap">9 papers · Growing</span>
-</div>
-<p class="font-body-sm text-body-sm text-on-surface-variant">Focus on sub-quadratic communication topologies and asynchronous consensus.</p>
-</div>
-<div class="bg-surface-container rounded-xl p-space-lg flex flex-col gap-space-sm hover:bg-surface-container-high transition-colors shadow-sm">
-<div class="flex items-start justify-between gap-space-sm">
-<h3 class="font-headline-sm text-headline-sm text-on-surface">Autonomous Reasoning</h3>
-<span class="font-label-sm text-label-sm text-secondary bg-secondary/10 px-space-sm py-0.5 rounded whitespace-nowrap">8 papers · Growing</span>
-</div>
-<p class="font-body-sm text-body-sm text-on-surface-variant">Kernel-backed MCTS rollouts outperforming standard chain-of-thought.</p>
-</div>
-<div class="bg-surface-container rounded-xl p-space-lg flex flex-col gap-space-sm hover:bg-surface-container-high transition-colors shadow-sm">
-<div class="flex items-start justify-between gap-space-sm">
-<h3 class="font-headline-sm text-headline-sm text-on-surface">Retrieval-Augmented Generation</h3>
-<span class="font-label-sm text-label-sm text-tertiary bg-tertiary/10 px-space-sm py-0.5 rounded whitespace-nowrap">7 papers · Stable</span>
-</div>
-<p class="font-body-sm text-body-sm text-on-surface-variant">Hierarchical graph indexing for long-horizon cross-document synthesis.</p>
-</div>
-</div>
-</section>
-<section class="flex flex-col gap-space-md">
-<div class="flex items-center justify-between">
-<div class="flex items-center gap-space-sm">
-<span class="font-label-sm text-label-sm text-primary bg-primary/10 px-space-sm py-0.5 rounded">03</span>
-<h2 class="font-headline-md text-headline-md text-on-surface">Top Papers of the Week</h2>
-</div>
-<span class="font-label-sm text-label-sm text-outline">Ranked by Relevance Score</span>
-</div>
-<div class="flex flex-col gap-space-md">
-<article class="bg-surface-container rounded-xl p-space-lg flex flex-col gap-space-md hover:bg-surface-container-high transition-colors shadow-sm">
-<div class="flex flex-col sm:flex-row sm:items-start justify-between gap-space-md">
-<div class="flex items-start gap-space-md min-w-0">
-<div class="w-9 h-9 rounded-lg bg-primary-container text-on-primary-container font-label-lg text-label-lg flex items-center justify-center shrink-0">#1</div>
-<div class="flex flex-col gap-space-xs min-w-0">
-<h3 class="font-headline-sm text-headline-sm text-on-surface leading-snug">Generative Agent Architectures for Autonomous Theorem Proving in Lean 4</h3>
-<div class="flex flex-wrap items-center gap-x-space-sm gap-y-1 font-label-sm text-label-sm text-outline">
-<span>L. Chen, M. Rostova, K. Takahashi</span>
-<span>·</span>
-<span class="text-on-surface-variant">arXiv:2502.11402</span>
-<span>·</span>
-<span>Feb 21, 2025</span>
-</div>
-</div>
-</div>
-<div class="flex items-center gap-space-xs shrink-0 self-start">
-<span class="font-label-md text-label-md text-secondary bg-secondary/10 px-space-sm py-1 rounded-lg">98% Match</span>
-</div>
-</div>
-<p class="font-body-sm text-body-sm text-on-surface-variant bg-surface-container-low p-space-md rounded-lg">
-<span class="text-primary font-medium">Why it matters:</span> Demonstrates a 22% jump in Mathlib4 proof completion by coupling neural tactic generation with real-time Lean 4 kernel state pruning.
-            </p>
-<div class="flex flex-wrap items-center justify-between gap-space-md">
-<div class="flex flex-wrap items-center gap-space-xs">
-<span class="font-label-sm text-label-sm text-on-surface-variant bg-surface-container-highest px-space-sm py-0.5 rounded">Formal Verification</span>
-<span class="font-label-sm text-label-sm text-on-surface-variant bg-surface-container-highest px-space-sm py-0.5 rounded">AI Agents</span>
-<span class="font-label-sm text-label-sm text-on-surface-variant bg-surface-container-highest px-space-sm py-0.5 rounded">Lean 4</span>
-</div>
-<div class="flex flex-wrap items-center gap-space-xs">
-<button class="px-space-sm py-1.5 rounded-lg bg-surface-container-highest hover:bg-surface-bright text-on-surface font-body-sm text-body-sm transition-colors flex items-center gap-1" type="button">
-<span class="material-symbols-outlined text-[16px]">menu_book</span>
-<span>Read Paper</span>
-</button>
-<button class="px-space-sm py-1.5 rounded-lg bg-primary/15 hover:bg-primary/25 text-primary font-body-sm text-body-sm transition-colors flex items-center gap-1" type="button">
-<span class="material-symbols-outlined text-[16px]">psychology</span>
-<span>View AI Analysis</span>
-</button>
-<button class="px-space-sm py-1.5 rounded-lg bg-secondary/15 hover:bg-secondary/25 text-secondary font-body-sm text-body-sm transition-colors flex items-center gap-1" type="button">
-<span class="material-symbols-outlined text-[16px]">bookmark_add</span>
-<span>Save to Library</span>
-</button>
-</div>
-</div>
-</article>
-<article class="bg-surface-container rounded-xl p-space-lg flex flex-col gap-space-md hover:bg-surface-container-high transition-colors shadow-sm">
-<div class="flex flex-col sm:flex-row sm:items-start justify-between gap-space-md">
-<div class="flex items-start gap-space-md min-w-0">
-<div class="w-9 h-9 rounded-lg bg-surface-container-highest text-on-surface font-label-lg text-label-lg flex items-center justify-center shrink-0">#2</div>
-<div class="flex flex-col gap-space-xs min-w-0">
-<h3 class="font-headline-sm text-headline-sm text-on-surface leading-snug">Topology-Aware Communication Graphs for Decentralized Multi-Agent Consensus</h3>
-<div class="flex flex-wrap items-center gap-x-space-sm gap-y-1 font-label-sm text-label-sm text-outline">
-<span>S. Patel, A. Lindqvist</span>
-<span>·</span>
-<span class="text-on-surface-variant">OpenReview</span>
-<span>·</span>
-<span>Feb 20, 2025</span>
-</div>
-</div>
-</div>
-<div class="flex items-center gap-space-xs shrink-0 self-start">
-<span class="font-label-md text-label-md text-secondary bg-secondary/10 px-space-sm py-1 rounded-lg">95% Match</span>
-</div>
-</div>
-<p class="font-body-sm text-body-sm text-on-surface-variant bg-surface-container-low p-space-md rounded-lg">
-<span class="text-primary font-medium">Why it matters:</span> Cuts inter-agent token overhead by 61% using dynamic sparse expander graphs without degrading Byzantine fault tolerance.
-            </p>
-<div class="flex flex-wrap items-center justify-between gap-space-md">
-<div class="flex flex-wrap items-center gap-space-xs">
-<span class="font-label-sm text-label-sm text-on-surface-variant bg-surface-container-highest px-space-sm py-0.5 rounded">Multi-Agent Systems</span>
-<span class="font-label-sm text-label-sm text-on-surface-variant bg-surface-container-highest px-space-sm py-0.5 rounded">Consensus</span>
-</div>
-<div class="flex flex-wrap items-center gap-space-xs">
-<button class="px-space-sm py-1.5 rounded-lg bg-surface-container-highest hover:bg-surface-bright text-on-surface font-body-sm text-body-sm transition-colors flex items-center gap-1" type="button">
-<span class="material-symbols-outlined text-[16px]">menu_book</span>
-<span>Read Paper</span>
-</button>
-<button class="px-space-sm py-1.5 rounded-lg bg-primary/15 hover:bg-primary/25 text-primary font-body-sm text-body-sm transition-colors flex items-center gap-1" type="button">
-<span class="material-symbols-outlined text-[16px]">psychology</span>
-<span>View AI Analysis</span>
-</button>
-<button class="px-space-sm py-1.5 rounded-lg bg-secondary/15 hover:bg-secondary/25 text-secondary font-body-sm text-body-sm transition-colors flex items-center gap-1" type="button">
-<span class="material-symbols-outlined text-[16px]">bookmark_add</span>
-<span>Save to Library</span>
-</button>
-</div>
-</div>
-</article>
-<article class="bg-surface-container rounded-xl p-space-lg flex flex-col gap-space-md hover:bg-surface-container-high transition-colors shadow-sm">
-<div class="flex flex-col sm:flex-row sm:items-start justify-between gap-space-md">
-<div class="flex items-start gap-space-md min-w-0">
-<div class="w-9 h-9 rounded-lg bg-surface-container-highest text-on-surface font-label-lg text-label-lg flex items-center justify-center shrink-0">#3</div>
-<div class="flex flex-col gap-space-xs min-w-0">
-<h3 class="font-headline-sm text-headline-sm text-on-surface leading-snug">Self-Evolving Tool Use in Foundation Models via Recursive Execution Feedback</h3>
-<div class="flex flex-wrap items-center gap-x-space-sm gap-y-1 font-label-sm text-label-sm text-outline">
-<span>J. Wu, E. Morales, D. Kim</span>
-<span>·</span>
-<span class="text-on-surface-variant">arXiv:2502.09871</span>
-<span>·</span>
-<span>Feb 19, 2025</span>
-</div>
-</div>
-</div>
-<div class="flex items-center gap-space-xs shrink-0 self-start">
-<span class="font-label-md text-label-md text-secondary bg-secondary/10 px-space-sm py-1 rounded-lg">94% Match</span>
-</div>
-</div>
-<p class="font-body-sm text-body-sm text-on-surface-variant bg-surface-container-low p-space-md rounded-lg">
-<span class="text-primary font-medium">Why it matters:</span> Introduces an automated sandbox evaluator that synthesizes unit tests for newly discovered APIs, enabling zero-shot tool repair.
-            </p>
-<div class="flex flex-wrap items-center justify-between gap-space-md">
-<div class="flex flex-wrap items-center gap-space-xs">
-<span class="font-label-sm text-label-sm text-on-surface-variant bg-surface-container-highest px-space-sm py-0.5 rounded">Tool Use</span>
-<span class="font-label-sm text-label-sm text-on-surface-variant bg-surface-container-highest px-space-sm py-0.5 rounded">Autonomous Reasoning</span>
-</div>
-<div class="flex flex-wrap items-center gap-space-xs">
-<button class="px-space-sm py-1.5 rounded-lg bg-surface-container-highest hover:bg-surface-bright text-on-surface font-body-sm text-body-sm transition-colors flex items-center gap-1" type="button">
-<span class="material-symbols-outlined text-[16px]">menu_book</span>
-<span>Read Paper</span>
-</button>
-<button class="px-space-sm py-1.5 rounded-lg bg-primary/15 hover:bg-primary/25 text-primary font-body-sm text-body-sm transition-colors flex items-center gap-1" type="button">
-<span class="material-symbols-outlined text-[16px]">psychology</span>
-<span>View AI Analysis</span>
-</button>
-<button class="px-space-sm py-1.5 rounded-lg bg-secondary/15 hover:bg-secondary/25 text-secondary font-body-sm text-body-sm transition-colors flex items-center gap-1" type="button">
-<span class="material-symbols-outlined text-[16px]">bookmark_add</span>
-<span>Save to Library</span>
-</button>
-</div>
-</div>
-</article>
-<article class="bg-surface-container rounded-xl p-space-lg flex flex-col gap-space-md hover:bg-surface-container-high transition-colors shadow-sm">
-<div class="flex flex-col sm:flex-row sm:items-start justify-between gap-space-md">
-<div class="flex items-start gap-space-md min-w-0">
-<div class="w-9 h-9 rounded-lg bg-surface-container-highest text-on-surface font-label-lg text-label-lg flex items-center justify-center shrink-0">#4</div>
-<div class="flex flex-col gap-space-xs min-w-0">
-<h3 class="font-headline-sm text-headline-sm text-on-surface leading-snug">Hierarchical Graph-RAG: Preserving Long-Horizon Cross-Document Narrative Coherence</h3>
-<div class="flex flex-wrap items-center gap-x-space-sm gap-y-1 font-label-sm text-label-sm text-outline">
-<span>R. Vance, T. Al-Mansoor</span>
-<span>·</span>
-<span class="text-on-surface-variant">arXiv:2502.08312</span>
-<span>·</span>
-<span>Feb 18, 2025</span>
-</div>
-</div>
-</div>
-<div class="flex items-center gap-space-xs shrink-0 self-start">
-<span class="font-label-md text-label-md text-tertiary bg-tertiary/10 px-space-sm py-1 rounded-lg">92% Match</span>
-</div>
-</div>
-<p class="font-body-sm text-body-sm text-on-surface-variant bg-surface-container-low p-space-md rounded-lg">
-<span class="text-primary font-medium">Why it matters:</span> Solves entity drift in multi-hop literature reviews by indexing claim-evidence edges across hierarchical community summaries.
-            </p>
-<div class="flex flex-wrap items-center justify-between gap-space-md">
-<div class="flex flex-wrap items-center gap-space-xs">
-<span class="font-label-sm text-label-sm text-on-surface-variant bg-surface-container-highest px-space-sm py-0.5 rounded">Graph-RAG</span>
-<span class="font-label-sm text-label-sm text-on-surface-variant bg-surface-container-highest px-space-sm py-0.5 rounded">Long Context</span>
-</div>
-<div class="flex flex-wrap items-center gap-space-xs">
-<button class="px-space-sm py-1.5 rounded-lg bg-surface-container-highest hover:bg-surface-bright text-on-surface font-body-sm text-body-sm transition-colors flex items-center gap-1" type="button">
-<span class="material-symbols-outlined text-[16px]">menu_book</span>
-<span>Read Paper</span>
-</button>
-<button class="px-space-sm py-1.5 rounded-lg bg-primary/15 hover:bg-primary/25 text-primary font-body-sm text-body-sm transition-colors flex items-center gap-1" type="button">
-<span class="material-symbols-outlined text-[16px]">psychology</span>
-<span>View AI Analysis</span>
-</button>
-<button class="px-space-sm py-1.5 rounded-lg bg-secondary/15 hover:bg-secondary/25 text-secondary font-body-sm text-body-sm transition-colors flex items-center gap-1" type="button">
-<span class="material-symbols-outlined text-[16px]">bookmark_add</span>
-<span>Save to Library</span>
-</button>
-</div>
-</div>
-</article>
-<article class="bg-surface-container rounded-xl p-space-lg flex flex-col gap-space-md hover:bg-surface-container-high transition-colors shadow-sm">
-<div class="flex flex-col sm:flex-row sm:items-start justify-between gap-space-md">
-<div class="flex items-start gap-space-md min-w-0">
-<div class="w-9 h-9 rounded-lg bg-surface-container-highest text-on-surface font-label-lg text-label-lg flex items-center justify-center shrink-0">#5</div>
-<div class="flex flex-col gap-space-xs min-w-0">
-<h3 class="font-headline-sm text-headline-sm text-on-surface leading-snug">Coordination Protocols for Asynchronous Multi-Agent Consensus under Partial Observability</h3>
-<div class="flex flex-wrap items-center gap-x-space-sm gap-y-1 font-label-sm text-label-sm text-outline">
-<span>H. Nakamura, B. Okafor</span>
-<span>·</span>
-<span class="text-on-surface-variant">OpenReview</span>
-<span>·</span>
-<span>Feb 17, 2025</span>
-</div>
-</div>
-</div>
-<div class="flex items-center gap-space-xs shrink-0 self-start">
-<span class="font-label-md text-label-md text-tertiary bg-tertiary/10 px-space-sm py-1 rounded-lg">91% Match</span>
-</div>
-</div>
-<p class="font-body-sm text-body-sm text-on-surface-variant bg-surface-container-low p-space-md rounded-lg">
-<span class="text-primary font-medium">Why it matters:</span> Establishes formal liveness guarantees for asynchronous agent swarms operating with stale local memory states.
-            </p>
-<div class="flex flex-wrap items-center justify-between gap-space-md">
-<div class="flex flex-wrap items-center gap-space-xs">
-<span class="font-label-sm text-label-sm text-on-surface-variant bg-surface-container-highest px-space-sm py-0.5 rounded">Asynchronous Consensus</span>
-<span class="font-label-sm text-label-sm text-on-surface-variant bg-surface-container-highest px-space-sm py-0.5 rounded">MARL</span>
-</div>
-<div class="flex flex-wrap items-center gap-space-xs">
-<button class="px-space-sm py-1.5 rounded-lg bg-surface-container-highest hover:bg-surface-bright text-on-surface font-body-sm text-body-sm transition-colors flex items-center gap-1" type="button">
-<span class="material-symbols-outlined text-[16px]">menu_book</span>
-<span>Read Paper</span>
-</button>
-<button class="px-space-sm py-1.5 rounded-lg bg-primary/15 hover:bg-primary/25 text-primary font-body-sm text-body-sm transition-colors flex items-center gap-1" type="button">
-<span class="material-symbols-outlined text-[16px]">psychology</span>
-<span>View AI Analysis</span>
-</button>
-<button class="px-space-sm py-1.5 rounded-lg bg-secondary/15 hover:bg-secondary/25 text-secondary font-body-sm text-body-sm transition-colors flex items-center gap-1" type="button">
-<span class="material-symbols-outlined text-[16px]">bookmark_add</span>
-<span>Save to Library</span>
-</button>
-</div>
-</div>
-</article>
-</div>
-</section>
-<section class="bg-surface-container rounded-xl p-space-lg flex flex-col gap-space-md shadow-sm">
-<div class="flex items-center justify-between">
-<div class="flex items-center gap-space-sm">
-<span class="font-label-sm text-label-sm text-secondary bg-secondary/10 px-space-sm py-0.5 rounded">04</span>
-<h2 class="font-headline-md text-headline-md text-on-surface">Research Connections &amp; Insights</h2>
-</div>
-<span class="material-symbols-outlined text-[20px] text-secondary">hub</span>
-</div>
-<p class="font-body-md text-body-md text-on-surface">
-          “Three recent papers explore self-correction in autonomous agents, but approach it from different angles: planning feedback, tool-use evaluation, and verification.”
-        </p>
-<div class="flex flex-wrap items-center gap-space-sm">
-<a class="px-space-md py-1.5 rounded-lg bg-surface-container-high hover:bg-surface-variant text-primary font-label-sm text-label-sm transition-colors flex items-center gap-space-xs" href="#">
-<span class="material-symbols-outlined text-[14px]">link</span>
-<span>#1 Lean 4 Dual-Loop Verification</span>
-</a>
-<a class="px-space-md py-1.5 rounded-lg bg-surface-container-high hover:bg-surface-variant text-secondary font-label-sm text-label-sm transition-colors flex items-center gap-space-xs" href="#">
-<span class="material-symbols-outlined text-[14px]">link</span>
-<span>#3 Recursive Tool-Use Sandbox</span>
-</a>
-<a class="px-space-md py-1.5 rounded-lg bg-surface-container-high hover:bg-surface-variant text-tertiary font-label-sm text-label-sm transition-colors flex items-center gap-space-xs" href="#">
-<span class="material-symbols-outlined text-[14px]">link</span>
-<span>#5 Asynchronous Planning Feedback</span>
-</a>
-</div>
-<p class="font-body-sm text-body-sm text-on-surface-variant leading-relaxed">
-<span class="text-on-surface font-medium">Convergence Analysis:</span> All three architectures abandon open-loop token generation in favor of externalized state-checkers. By treating compiler errors, unit-test failures, and consensus timeouts as structured reward signals, these systems converge on a unified paradigm: <span class="text-secondary">closed-loop epistemic grounding</span>.
-        </p>
-</section>
-<section class="bg-surface-container rounded-xl p-space-lg flex flex-col gap-space-md shadow-sm">
-<div class="flex items-center justify-between">
-<div class="flex items-center gap-space-sm">
-<span class="font-label-sm text-label-sm text-primary bg-primary/10 px-space-sm py-0.5 rounded">05</span>
-<h2 class="font-headline-md text-headline-md text-on-surface">Reading Progress Summary</h2>
-</div>
-<span class="font-label-md text-label-md text-secondary">66% · 4 of 6 papers</span>
-</div>
-<div class="w-full h-2.5 bg-surface-container-lowest rounded-full overflow-hidden">
-<div class="h-full bg-gradient-to-r from-primary-container to-secondary rounded-full transition-all duration-500" style="width: 66%;"></div>
-</div>
-<div class="grid grid-cols-2 sm:grid-cols-4 gap-space-md pt-space-xs">
-<div class="bg-surface-container-low rounded-lg p-space-md flex flex-col gap-1">
-<span class="font-label-sm text-label-sm text-outline">Papers Read</span>
-<span class="font-headline-sm text-headline-sm text-secondary">4</span>
-</div>
-<div class="bg-surface-container-low rounded-lg p-space-md flex flex-col gap-1">
-<span class="font-label-sm text-label-sm text-outline">Papers Pending</span>
-<span class="font-headline-sm text-headline-sm text-on-surface">2</span>
-</div>
-<div class="bg-surface-container-low rounded-lg p-space-md flex flex-col gap-1">
-<span class="font-label-sm text-label-sm text-outline">Goal Progress</span>
-<span class="font-headline-sm text-headline-sm text-primary">66%</span>
-</div>
-<div class="bg-surface-container-low rounded-lg p-space-md flex flex-col gap-1">
-<span class="font-label-sm text-label-sm text-outline">Time Spent Reading</span>
-<span class="font-headline-sm text-headline-sm text-tertiary">4h 15m</span>
-</div>
-</div>
-</section>
-<section class="flex flex-col gap-space-md">
-<div class="flex items-center justify-between">
-<div class="flex items-center gap-space-sm">
-<span class="font-label-sm text-label-sm text-primary bg-primary/10 px-space-sm py-0.5 rounded">06</span>
-<h2 class="font-headline-md text-headline-md text-on-surface">Recommended Next Week</h2>
-</div>
-<span class="font-label-sm text-label-sm text-outline">AI Priority Queue</span>
-</div>
-<div class="grid grid-cols-1 md:grid-cols-3 gap-gutter">
-<div class="bg-surface-container rounded-xl p-space-lg flex flex-col gap-space-sm shadow-sm hover:bg-surface-container-high transition-colors">
-<span class="font-label-sm text-label-sm text-primary uppercase tracking-wider">Topic Worth Investigating</span>
-<h3 class="font-headline-sm text-headline-sm text-on-surface">Formal Verification in Multi-Agent Protocols</h3>
-<p class="font-body-sm text-body-sm text-on-surface-variant">High synergy between this week’s Lean 4 breakthroughs and asynchronous consensus guarantees.</p>
-</div>
-<div class="bg-surface-container rounded-xl p-space-lg flex flex-col gap-space-sm shadow-sm hover:bg-surface-container-high transition-colors">
-<span class="font-label-sm text-label-sm text-secondary uppercase tracking-wider">Paper Worth Reading</span>
-<h3 class="font-headline-sm text-headline-sm text-on-surface">AlphaProof: Formal Mathematics Reasoning via Reinforcement Learning</h3>
-<p class="font-body-sm text-body-sm text-on-surface-variant">Foundational baseline for comparing dual-loop neural search against pure RL tree rollouts.</p>
-</div>
-<div class="bg-surface-container rounded-xl p-space-lg flex flex-col gap-space-sm shadow-sm hover:bg-surface-container-high transition-colors">
-<span class="font-label-sm text-label-sm text-tertiary uppercase tracking-wider">Research Gap Worth Exploring</span>
-<h3 class="font-headline-sm text-headline-sm text-on-surface">Real-world Mathlib4 generalization under high dependency depth</h3>
-<p class="font-body-sm text-body-sm text-on-surface-variant">Current benchmarks under-sample deeply nested algebraic structures with &gt;15 lemma dependencies.</p>
-</div>
-</div>
-</section>
-<section class="bg-surface-container-low rounded-xl p-space-lg flex flex-col sm:flex-row items-start sm:items-center justify-between gap-space-md">
-<div class="flex items-start gap-space-md">
-<div class="w-10 h-10 rounded-lg bg-surface-container flex items-center justify-center shrink-0 text-outline">
-<span class="material-symbols-outlined text-[20px]">hourglass_empty</span>
-</div>
-<div class="flex flex-col gap-1">
-<div class="flex items-center gap-space-sm">
-<h3 class="font-body-md text-body-md font-medium text-on-surface">No weekly brief generated yet</h3>
-<span class="font-label-sm text-label-sm text-tertiary bg-tertiary/10 px-space-xs py-0.5 rounded flex items-center gap-1">
-<span class="w-1.5 h-1.5 rounded-full bg-tertiary animate-pulse"></span>
-                Preview State
-              </span>
-</div>
-<p class="font-body-sm text-body-sm text-outline">ScholarFlow will prepare your research summary after collecting and analyzing papers.</p>
-</div>
-</div>
-<button class="px-space-md py-space-sm rounded-lg bg-primary-container hover:bg-primary text-on-primary-container font-body-sm text-body-sm font-medium transition-colors shrink-0" type="button">
-          Generate First Brief
-        </button>
-</section>
-</div>
-<aside class="lg:col-span-4 flex flex-col gap-space-lg">
-<div class="bg-surface-container rounded-xl p-space-lg flex flex-col gap-space-md shadow-sm">
-<div class="flex items-center justify-between">
-<h3 class="font-headline-sm text-headline-sm text-on-surface">Brief Generation Status</h3>
-<span class="font-label-sm text-label-sm text-secondary bg-secondary/10 px-space-sm py-0.5 rounded">Completed</span>
-</div>
-<div class="flex flex-col gap-space-sm">
-<div class="flex items-center justify-between py-space-xs bg-surface-container-low px-space-md rounded-lg">
-<span class="font-body-sm text-body-sm text-on-surface-variant">Last generated</span>
-<span class="font-label-md text-label-md text-on-surface">Today, 08:30 AM</span>
-</div>
-<div class="flex items-center justify-between py-space-xs bg-surface-container-low px-space-md rounded-lg">
-<span class="font-body-sm text-body-sm text-on-surface-variant">Papers analyzed</span>
-<span class="font-label-md text-label-md text-on-surface">38 preprints</span>
-</div>
-<div class="flex items-center justify-between py-space-xs bg-surface-container-low px-space-md rounded-lg">
-<span class="font-body-sm text-body-sm text-on-surface-variant">Topics covered</span>
-<span class="font-label-md text-label-md text-on-surface">6 active topics</span>
-</div>
-<div class="flex items-center justify-between py-space-xs bg-surface-container-low px-space-md rounded-lg">
-<span class="font-body-sm text-body-sm text-on-surface-variant">Analysis status</span>
-<span class="font-label-md text-label-md text-secondary">Completed</span>
-</div>
-</div>
-</div>
-<div class="bg-surface-container rounded-xl p-space-lg flex flex-col gap-space-md shadow-sm">
-<div class="flex items-center justify-between">
-<h3 class="font-headline-sm text-headline-sm text-on-surface">Research Activity</h3>
-<span class="material-symbols-outlined text-[18px] text-primary">monitoring</span>
-</div>
-<div class="flex flex-col gap-space-sm">
-<div class="flex items-center justify-between p-space-md bg-surface-container-low rounded-lg">
-<div class="flex items-center gap-space-sm">
-<span class="w-2 h-2 rounded-full bg-primary"></span>
-<span class="font-body-sm text-body-sm text-on-surface-variant">New papers discovered</span>
-</div>
-<span class="font-label-lg text-label-lg text-on-surface">38</span>
-</div>
-<div class="flex items-center justify-between p-space-md bg-surface-container-low rounded-lg">
-<div class="flex items-center gap-space-sm">
-<span class="w-2 h-2 rounded-full bg-tertiary"></span>
-<span class="font-body-sm text-body-sm text-on-surface-variant">Papers analyzed</span>
-</div>
-<span class="font-label-lg text-label-lg text-on-surface">38</span>
-</div>
-<div class="flex items-center justify-between p-space-md bg-surface-container-low rounded-lg">
-<div class="flex items-center gap-space-sm">
-<span class="w-2 h-2 rounded-full bg-secondary"></span>
-<span class="font-body-sm text-body-sm text-on-surface-variant">Papers saved</span>
-</div>
-<span class="font-label-lg text-label-lg text-on-surface">9</span>
-</div>
-<div class="flex items-center justify-between p-space-md bg-surface-container-low rounded-lg">
-<div class="flex items-center gap-space-sm">
-<span class="w-2 h-2 rounded-full bg-secondary"></span>
-<span class="font-body-sm text-body-sm text-on-surface-variant">Reading completed</span>
-</div>
-<span class="font-label-lg text-label-lg text-secondary">6 tasks</span>
-</div>
-</div>
-</div>
-</aside>
-</div>
-</div>
-<script>
-  (function () {
-    const weeks = [
-      'Week 06 \u00b7 Feb 03 \u2013 Feb 09, 2025',
-      'Week 07 \u00b7 Feb 10 \u2013 Feb 16, 2025',
-      'Week 08 \u00b7 Feb 17 \u2013 Feb 23, 2025',
-      'Week 09 \u00b7 Feb 24 \u2013 Mar 02, 2025'
-    ];
-    let currentIndex = 2;
-    const label = document.getElementById('week-range-label');
-    const prevBtn = document.getElementById('prev-week-btn');
-    const nextBtn = document.getElementById('next-week-btn');
+<script src="/static/api.js"></script><script src="/static/app.js"></script><script id="weekly-brief-integration">
+(function () {
+  "use strict";
 
-    if (prevBtn && nextBtn && label) {
-      prevBtn.addEventListener('click', () => {
-        if (currentIndex > 0) {
-          currentIndex--;
-          label.textContent = weeks[currentIndex];
-        }
-      });
-      nextBtn.addEventListener('click', () => {
-        if (currentIndex < weeks.length - 1) {
-          currentIndex++;
-          label.textContent = weeks[currentIndex];
-        }
-      });
+  window.initWeeklyBrief = function () {};
+
+  const api = window.ScholarFlowAPI;
+  const byId = (id) => document.getElementById(id);
+
+  const state = {
+    briefs: [],
+    loading: false,
+    loadError: null,
+    generating: false,
+    generateError: null,
+    generateSuccess: null,
+    requestId: 0,
+  };
+
+  function make(tag, className, text) {
+    const el = document.createElement(tag);
+    if (className) el.className = className;
+    if (text !== undefined && text !== null) el.textContent = text;
+    return el;
+  }
+
+  function isPositiveInt(value) {
+    return typeof value === "number" && Number.isInteger(value) && value >= 1;
+  }
+
+  function isValidDate(value) {
+    if (typeof value !== "string") return false;
+    const m = value.match(/^(\d{4})-(\d{2})-(\d{2})/);
+    if (!m) return false;
+    const y = Number(m[1]);
+    const mo = Number(m[2]);
+    const d = Number(m[3]);
+    const dt = new Date(Date.UTC(y, mo - 1, d));
+    return dt.getUTCFullYear() === y && dt.getUTCMonth() === mo - 1 && dt.getUTCDate() === d;
+  }
+
+  function formatDate(value) {
+    if (!isValidDate(value)) return "Date unavailable";
+    return value.slice(0, 10);
+  }
+
+  function setGlobalStatus(message, kind) {
+    const el = byId("brief-global-status");
+    if (!el) return;
+    el.textContent = message || "";
+    el.className = "font-label-sm text-label-sm px-space-md py-1.5 rounded-lg " +
+      (kind === "error" ? "bg-error/15 text-error" : kind === "success" ? "bg-secondary/15 text-secondary" : "bg-surface-container text-on-surface-variant");
+    el.hidden = !message;
+  }
+
+  function renderKpis() {
+    const grid = byId("brief-kpi-grid");
+    if (!grid) return;
+    grid.textContent = "";
+    const count = state.briefs.length;
+    const cells = [
+      { label: "Briefs Loaded", value: String(count), note: "From backend", icon: "description" },
+      { label: "Latest Week Start", value: state.briefs.length && isValidDate(state.briefs[0].week_start) ? formatDate(state.briefs[0].week_start) : "—", note: "Most recent brief", icon: "calendar_today" },
+      { label: "Papers Analyzed (latest)", value: state.briefs.length && typeof state.briefs[0].papers_analyzed === "number" ? String(state.briefs[0].papers_analyzed) : "—", note: "Reported by backend", icon: "analytics" },
+      { label: "Data Sufficiency", value: state.briefs.length ? "Recorded" : "None", note: "No invented metrics", icon: "verified" },
+    ];
+    for (const cell of cells) {
+      const card = make("div", "bg-surface-container rounded-xl p-space-lg flex flex-col justify-between gap-space-sm shadow-sm");
+      const top = make("div", "flex items-center justify-between");
+      top.appendChild(make("span", "font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider", cell.label));
+      top.appendChild(make("span", "material-symbols-outlined text-[18px] text-primary", cell.icon));
+      card.appendChild(top);
+      const bottom = make("div", "flex items-baseline justify-between gap-space-sm");
+      bottom.appendChild(make("span", "font-display-lg text-display-lg text-on-surface", cell.value));
+      bottom.appendChild(make("span", "font-label-sm text-label-sm text-secondary bg-secondary/10 px-space-sm py-0.5 rounded", cell.note));
+      card.appendChild(bottom);
+      grid.appendChild(card);
     }
-  })();
-</script></main></div><script src="/static/app.js"></script></body></html>
+  }
+
+  function renderEmpty(container) {
+    const empty = make("section", "bg-surface-container rounded-xl p-space-lg flex flex-col gap-space-md shadow-sm items-center text-center py-10");
+    empty.appendChild(make("span", "material-symbols-outlined text-[32px] text-outline", "hourglass_empty"));
+    empty.appendChild(make("h3", "font-body-md text-body-md font-medium text-on-surface", "No weekly brief generated yet"));
+    empty.appendChild(make("p", "font-body-sm text-body-sm text-outline", "Generate a brief to synthesize analyzed papers into a factual weekly digest."));
+    container.appendChild(empty);
+  }
+
+  function buildBriefCard(brief, index) {
+    const card = make("section", "bg-surface-container rounded-xl p-space-lg flex flex-col gap-space-md shadow-sm");
+    const header = make("div", "flex items-center justify-between");
+    const left = make("div", "flex items-center gap-space-sm");
+    left.appendChild(make("span", "font-label-sm text-label-sm text-primary bg-primary/10 px-space-sm py-0.5 rounded", `#${index + 1}`));
+    const start = isValidDate(brief.week_start) ? formatDate(brief.week_start) : "Week start unavailable";
+    const end = isValidDate(brief.week_end) ? formatDate(brief.week_end) : "Week end unavailable";
+    left.appendChild(make("h2", "font-headline-md text-headline-md text-on-surface", `${start} – ${end}`));
+    header.appendChild(left);
+    const meta = make("span", "font-label-sm text-label-sm text-outline", typeof brief.papers_analyzed === "number" ? `${brief.papers_analyzed} papers analyzed` : "papers analyzed unavailable");
+    header.appendChild(meta);
+    card.appendChild(header);
+
+    const content = brief.content;
+    const body = make("div", "bg-surface-container-low p-space-md rounded-lg font-body-sm text-body-sm text-on-surface-variant whitespace-pre-wrap break-words");
+    if (typeof content === "string" && content.trim() !== "") {
+      body.textContent = content;
+    } else {
+      body.textContent = "Brief content unavailable.";
+    }
+    card.appendChild(body);
+
+    const footer = make("div", "flex flex-wrap items-center gap-space-sm font-label-sm text-label-sm text-outline");
+    footer.appendChild(make("span", "", `Generated: ${brief.created_at ? String(brief.created_at) : "unknown"}`));
+    if (isPositiveInt(brief.id)) {
+      footer.appendChild(make("span", "text-outline-variant", "·"));
+      footer.appendChild(make("span", "", `Brief ID: ${brief.id}`));
+    }
+    card.appendChild(footer);
+    return card;
+  }
+
+  function renderBriefs() {
+    const main = byId("brief-main");
+    if (!main) return;
+    main.textContent = "";
+    if (state.loadError) {
+      const box = make("section", "bg-surface-container rounded-xl p-space-lg shadow-sm flex flex-col items-center gap-space-sm py-8");
+      box.appendChild(make("p", "font-body-sm text-body-sm text-error", `Unable to load weekly briefs: ${state.loadError.message}`));
+      const retry = make("button", "px-space-md py-1.5 rounded-lg bg-surface-container-high text-primary font-label-sm text-label-sm font-medium", "Retry");
+      retry.type = "button";
+      retry.addEventListener("click", () => loadBriefs());
+      box.appendChild(retry);
+      main.appendChild(box);
+      return;
+    }
+    if (state.loading && state.briefs.length === 0) {
+      main.appendChild(make("section", "bg-surface-container rounded-xl p-space-lg shadow-sm py-8 text-center font-body-sm text-body-sm text-on-surface-variant", "Loading weekly briefs..."));
+      return;
+    }
+    if (state.briefs.length === 0) {
+      renderEmpty(main);
+      return;
+    }
+    state.briefs.forEach((brief, idx) => main.appendChild(buildBriefCard(brief, idx)));
+  }
+
+  function renderSidebar() {
+    const side = byId("brief-sidebar");
+    if (!side) return;
+    side.textContent = "";
+    const status = make("div", "bg-surface-container rounded-xl p-space-lg flex flex-col gap-space-md shadow-sm");
+    const header = make("div", "flex items-center justify-between");
+    header.appendChild(make("h3", "font-headline-sm text-headline-sm text-on-surface", "Brief Generation Status"));
+    const badgeText = state.generating ? "Generating" : state.generateError ? "Failed" : state.briefs.length ? "Loaded" : "Empty";
+    header.appendChild(make("span", "font-label-sm text-label-sm text-secondary bg-secondary/10 px-space-sm py-0.5 rounded", badgeText));
+    status.appendChild(header);
+    const rows = make("div", "flex flex-col gap-space-sm");
+    const lastRow = make("div", "flex items-center justify-between py-space-xs bg-surface-container-low px-space-md rounded-lg");
+    lastRow.appendChild(make("span", "font-body-sm text-body-sm text-on-surface-variant", "Briefs available"));
+    lastRow.appendChild(make("span", "font-label-md text-label-md text-on-surface", String(state.briefs.length)));
+    rows.appendChild(lastRow);
+    const noteRow = make("div", "flex items-center justify-between py-space-xs bg-surface-container-low px-space-md rounded-lg");
+    noteRow.appendChild(make("span", "font-body-sm text-body-sm text-on-surface-variant", "Detailed analytics"));
+    noteRow.appendChild(make("span", "font-label-md text-label-md text-outline", "Not exposed"));
+    rows.appendChild(noteRow);
+    status.appendChild(rows);
+    side.appendChild(status);
+
+    const note = make("div", "bg-surface-container rounded-xl p-space-lg flex flex-col gap-space-sm shadow-sm");
+    note.appendChild(make("h3", "font-headline-sm text-headline-sm text-on-surface", "About this data"));
+    note.appendChild(make("p", "font-body-sm text-body-sm text-on-surface-variant", "Briefs are rendered verbatim from the backend. Trend charts, recommendations, reading-progress metrics, and per-paper breakdowns are not provided by the current API and are not fabricated."));
+    side.appendChild(note);
+  }
+
+  function renderGenerateFeedback() {
+    const el = byId("brief-generate-feedback");
+    if (!el) return;
+    el.textContent = "";
+    if (state.generateError) {
+      el.appendChild(make("div", "bg-error/15 text-error rounded-lg p-space-sm font-body-sm text-body-sm", `Unable to generate brief: ${state.generateError.message}`));
+    } else if (state.generateSuccess) {
+      el.appendChild(make("div", "bg-secondary/15 text-secondary rounded-lg p-space-sm font-body-sm text-body-sm", state.generateSuccess));
+    }
+    el.hidden = !(state.generateError || state.generateSuccess);
+  }
+
+  function renderWeekLabel() {
+    const label = byId("week-range-label");
+    if (!label) return;
+    if (state.briefs.length && isValidDate(state.briefs[0].week_start)) {
+      const s = formatDate(state.briefs[0].week_start);
+      const e = isValidDate(state.briefs[0].week_end) ? formatDate(state.briefs[0].week_end) : s;
+      label.textContent = `${s} – ${e}`;
+    } else if (state.loading) {
+      label.textContent = "Loading briefs...";
+    } else {
+      label.textContent = "No briefs";
+    }
+  }
+
+  async function loadBriefs() {
+    const requestId = ++state.requestId;
+    state.loading = true;
+    state.loadError = null;
+    renderBriefs();
+    renderKpis();
+    renderWeekLabel();
+    if (!api) {
+      state.loading = false;
+      state.loadError = { message: "API client unavailable." };
+      renderBriefs();
+      renderKpis();
+      return;
+    }
+    try {
+      const briefs = await api.listWeeklyBriefs();
+      if (requestId !== state.requestId) return;
+      state.briefs = Array.isArray(briefs) ? briefs : [];
+      state.loading = false;
+      renderBriefs();
+      renderKpis();
+      renderSidebar();
+      renderWeekLabel();
+    } catch (error) {
+      if (requestId !== state.requestId) return;
+      state.loading = false;
+      state.briefs = [];
+      state.loadError = { message: error && error.message ? error.message : "Request failed." };
+      renderBriefs();
+      renderKpis();
+      renderSidebar();
+      renderWeekLabel();
+    }
+  }
+
+  async function generateBrief() {
+    if (state.generating) return { ok: false, duplicate: true };
+    state.generating = true;
+    state.generateError = null;
+    state.generateSuccess = null;
+    renderGenerateFeedback();
+    renderSidebar();
+    const beforeIds = new Set(state.briefs.map((b) => b.id).filter((id) => isPositiveInt(id)));
+    try {
+      const result = await api.runWeeklyBrief();
+      const status = result && result.status ? String(result.status) : "UNKNOWN";
+      if (status === "ERROR" || status === "FAILED") {
+        throw new Error(result && Array.isArray(result.errors) && result.errors.length ? result.errors.join("; ") : `generation returned status ${status}`);
+      }
+      await loadBriefs();
+      const afterIds = state.briefs.map((b) => b.id).filter((id) => isPositiveInt(id));
+      const persisted = afterIds.some((id) => !beforeIds.has(id)) || (beforeIds.size === 0 && state.briefs.length > 0);
+      if (!persisted) {
+        state.generateError = { message: "generation completed but no new brief was persisted" };
+        state.generateSuccess = null;
+        renderGenerateFeedback();
+        renderSidebar();
+        return { ok: false, result };
+      }
+      state.generateSuccess = "Weekly brief generated and verified in the archive.";
+      state.generateError = null;
+      renderGenerateFeedback();
+      renderSidebar();
+      return { ok: true, result };
+    } catch (error) {
+      state.generateError = { message: error && error.message ? error.message : "Request failed." };
+      state.generateSuccess = null;
+      renderGenerateFeedback();
+      renderSidebar();
+      return { ok: false };
+    } finally {
+      state.generating = false;
+      renderSidebar();
+    }
+  }
+
+  function markUnsupported() {
+    const exportBtn = byId("export-brief-btn");
+    if (exportBtn) {
+      exportBtn.disabled = true;
+      exportBtn.title = "Export is not supported by the current API";
+    }
+    const prev = byId("prev-week-btn");
+    if (prev) {
+      prev.disabled = true;
+      prev.title = "Historical navigation is not supported by the current API";
+    }
+    const next = byId("next-week-btn");
+    if (next) {
+      next.disabled = true;
+      next.title = "Historical navigation is not supported by the current API";
+    }
+  }
+
+  function setupStaticControls() {
+    markUnsupported();
+    const genBtn = byId("generate-brief-btn");
+    if (genBtn) {
+      genBtn.addEventListener("click", () => generateBrief());
+    }
+  }
+
+  function init() {
+    if (!byId("brief-main")) return;
+    if (!byId("brief-global-status")) {
+      const layout = byId("brief-layout");
+      if (layout && layout.parentNode) {
+        const status = make("div", "", "");
+        status.id = "brief-global-status";
+        status.hidden = true;
+        layout.parentNode.insertBefore(status, layout);
+      }
+    }
+    if (!byId("brief-generate-feedback")) {
+      const layout = byId("brief-layout");
+      if (layout && layout.parentNode) {
+        const fb = make("div", "", "");
+        fb.id = "brief-generate-feedback";
+        fb.hidden = true;
+        layout.parentNode.insertBefore(fb, layout.nextSibling);
+      }
+    }
+    setupStaticControls();
+    renderKpis();
+    renderSidebar();
+    loadBriefs();
+  }
+
+  window.ScholarFlowWeeklyBrief = {
+    init,
+    setupStaticControls,
+    loadBriefs,
+    generateBrief,
+    renderBriefs,
+    renderKpis,
+    state,
+  };
+
+  setupStaticControls();
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", init);
+  } else {
+    init();
+  }
+})();
+</script></body></html>

@@ -9,10 +9,10 @@
 <div class="flex items-center gap-space-xs">
 <span class="font-label-sm text-label-sm uppercase tracking-wider text-secondary">Autonomous Pre-print Pipeline</span>
 <span class="text-outline-variant/40">•</span>
-<span class="font-label-sm text-label-sm text-outline">Harvest Cycle: Delta 24h</span>
+<span class="font-label-sm text-label-sm text-outline" id="harvest-cycle-label">Harvest Cycle: Delta 24h</span>
 </div>
 <h1 class="font-display-lg text-display-lg tracking-tight font-semibold text-on-surface">Literature Watch</h1>
-<p class="font-body-md text-body-md text-on-surface-variant max-w-2xl">
+<p class="font-body-md text-body-md text-on-surface-variant max-w-2xl" id="page-description">
         Monitor research topics and automatically discover new academic preprints across archives using semantic reranking and citation-aware heuristics.
       </p>
 </div>
@@ -35,52 +35,52 @@
 <div class="flex items-start justify-between mb-space-sm">
 <span class="font-label-md text-label-md text-on-surface-variant">Monitored Topics</span>
 <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-secondary/10 text-secondary font-label-sm text-label-sm">
-<span class="w-1.5 h-1.5 rounded-full bg-secondary"></span>
-          All synced
+<span class="w-1.5 h-1.5 rounded-full bg-secondary" id="stat-monitored-topics-dot"></span>
+          <span id="stat-monitored-topics-badge">All synced</span>
         </span>
 </div>
 <div class="flex items-baseline gap-space-sm">
-<span class="font-display-lg text-display-lg font-bold tracking-tight text-on-surface">6</span>
+<span class="font-display-lg text-display-lg font-bold tracking-tight text-on-surface" id="stat-monitored-topics">6</span>
 <span class="font-label-md text-label-md text-outline">Topics</span>
 </div>
 <div class="mt-space-xs flex items-center gap-space-xs text-on-surface-variant font-body-sm text-body-sm">
 <span class="material-symbols-outlined text-[15px] text-secondary">memory</span>
-<span>Active semantic crawling enabled</span>
+<span id="stat-monitored-topics-note">Active semantic crawling enabled</span>
 </div>
 </div>
 <!-- Stat 2 -->
 <div class="p-space-md rounded-xl bg-surface-container-low flex flex-col justify-between">
 <div class="flex items-start justify-between mb-space-sm">
-<span class="font-label-md text-label-md text-on-surface-variant">New Papers This Week</span>
+<span class="font-label-md text-label-md text-on-surface-variant">New Papers (Last 7 Days)</span>
 <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-secondary-container/15 text-secondary font-label-sm text-label-sm">
-<span class="material-symbols-outlined text-[13px]">trending_up</span>
-          +14 vs last week
+<span class="material-symbols-outlined text-[13px]" id="stat-new-papers-icon">trending_up</span>
+          <span id="stat-new-papers-badge">+14 vs last week</span>
         </span>
 </div>
 <div class="flex items-baseline gap-space-sm">
-<span class="font-display-lg text-display-lg font-bold tracking-tight text-on-surface">38</span>
+<span class="font-display-lg text-display-lg font-bold tracking-tight text-on-surface" id="stat-new-papers">38</span>
 <span class="font-label-md text-label-md text-outline">Preprints</span>
 </div>
 <div class="mt-space-xs flex items-center gap-space-xs text-on-surface-variant font-body-sm text-body-sm">
 <span class="material-symbols-outlined text-[15px] text-tertiary">verified</span>
-<span>92% passed strict threshold (≥0.80)</span>
+<span id="stat-new-papers-note">Based on latest loaded papers (max 100)</span>
 </div>
 </div>
 <!-- Stat 3 -->
 <div class="p-space-md rounded-xl bg-surface-container-low flex flex-col justify-between">
 <div class="flex items-start justify-between mb-space-sm">
-<span class="font-label-md text-label-md text-on-surface-variant">Last Scan Execution</span>
+<span class="font-label-md text-label-md text-on-surface-variant">Last Agent Activity</span>
 <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-surface-container text-on-surface font-label-sm text-label-sm">
-<span class="w-1.5 h-1.5 rounded-full bg-secondary animate-pulse"></span>
-          Completed
+<span class="w-1.5 h-1.5 rounded-full bg-secondary animate-pulse" id="stat-last-scan-dot"></span>
+          <span id="stat-last-scan-badge">Completed</span>
         </span>
 </div>
 <div class="flex items-baseline gap-space-sm">
-<span class="font-headline-lg text-headline-lg font-bold tracking-tight text-on-surface">14m ago</span>
+<span class="font-headline-lg text-headline-lg font-bold tracking-tight text-on-surface" id="stat-last-scan">14m ago</span>
 </div>
 <div class="mt-space-xs flex items-center gap-space-xs text-on-surface-variant font-body-sm text-body-sm">
 <span class="material-symbols-outlined text-[15px] text-secondary">check_circle</span>
-<span>Zero parse errors across arXiv clusters</span>
+<span id="stat-last-scan-note">Zero parse errors across arXiv clusters</span>
 </div>
 </div>
 </div>
@@ -90,13 +90,13 @@
 <span class="material-symbols-outlined text-tertiary text-[18px] shrink-0">info</span>
 <div class="flex items-center gap-space-xs truncate">
 <span class="font-label-sm text-label-sm font-semibold text-tertiary">Notice:</span>
-<span class="font-body-sm text-body-sm text-on-surface-variant truncate">
+<span class="font-body-sm text-body-sm text-on-surface-variant truncate" id="diagnostic-text">
           arXiv API rate limit throttled 2 requests; automatically retried in 45s with exponential backoff. Zero records lost.
         </span>
 </div>
 </div>
 <div class="flex items-center gap-space-sm shrink-0">
-<span class="font-label-sm text-label-sm text-outline hidden sm:inline">Telemetry Log ID: #9901-d</span>
+<span class="font-label-sm text-label-sm text-outline hidden sm:inline" id="diagnostic-log-id">Telemetry Log ID: #9901-d</span>
 <button class="text-outline hover:text-on-surface transition-colors p-1" onclick="document.getElementById('diagnosticBanner').remove()" type="button">
 <span class="material-symbols-outlined text-[16px]">close</span>
 </button>
@@ -111,7 +111,7 @@
 <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-space-sm">
 <div class="flex items-center gap-space-xs">
 <h2 class="font-headline-sm text-headline-sm font-semibold text-on-surface">Configured Research Topics</h2>
-<span class="px-2 py-0.5 rounded-full bg-surface-container font-label-sm text-label-sm text-primary">6</span>
+<span class="px-2 py-0.5 rounded-full bg-surface-container font-label-sm text-label-sm text-primary" id="topic-count">6</span>
 </div>
 <div class="flex items-center gap-space-sm">
 <div class="relative">
@@ -119,7 +119,7 @@
 <input class="bg-surface-container text-on-surface placeholder:text-outline text-body-sm pl-8 pr-3 py-1.5 rounded-lg focus:outline-none focus:bg-surface-container-high transition-colors w-40 sm:w-48 font-body-sm" id="topicSearchInput" placeholder="Filter topics..." type="text"/>
 </div>
 <div class="relative">
-<select class="bg-surface-container text-on-surface font-label-sm text-label-sm px-3 py-1.5 rounded-lg focus:outline-none appearance-none pr-8 cursor-pointer">
+<select class="bg-surface-container text-on-surface font-label-sm text-label-sm px-3 py-1.5 rounded-lg focus:outline-none appearance-none pr-8 cursor-pointer" id="topic-sort-select">
 <option>Sort: Most Papers</option>
 <option>Sort: Name</option>
 <option>Sort: Recent Check</option>
@@ -129,7 +129,7 @@
 </div>
 </div>
 <!-- 6 Topic Cards Grid -->
-<div class="grid grid-cols-1 md:grid-cols-2 gap-space-md">
+<div class="grid grid-cols-1 md:grid-cols-2 gap-space-md" id="topics-grid">
 <!-- Card 1: AI Agents -->
 <div class="p-space-md rounded-xl bg-surface-container-low hover:bg-surface-container transition-all flex flex-col justify-between group">
 <div>
@@ -346,15 +346,15 @@
 <div class="p-space-md rounded-xl bg-surface-container-high flex flex-col sm:flex-row items-center justify-between gap-space-md shadow-sm" id="liveScanningBanner">
 <div class="flex items-center gap-space-md w-full sm:w-auto">
 <div class="w-10 h-10 rounded-lg bg-primary-container/20 flex items-center justify-center shrink-0">
-<span class="material-symbols-outlined text-primary text-[24px] animate-spin">refresh</span>
+<span class="material-symbols-outlined text-primary text-[24px] animate-spin" id="live-spinner">refresh</span>
 </div>
 <div class="flex flex-col">
 <div class="flex items-center gap-space-xs">
-<span class="font-label-sm text-label-sm font-semibold text-secondary uppercase tracking-wider">Sub-Process Active</span>
+<span class="font-label-sm text-label-sm font-semibold text-secondary uppercase tracking-wider" id="live-status-label">Sub-Process Active</span>
 <span class="text-outline-variant/40">•</span>
-<span class="font-label-sm text-label-sm text-on-surface-variant">Harvest Cycle #4102</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant" id="live-cycle-label">Harvest Cycle #4102</span>
 </div>
-<p class="font-body-sm text-body-sm text-on-surface">
+<p class="font-body-sm text-body-sm text-on-surface" id="live-description">
               Agent actively scanning arXiv API for <span class="text-primary font-mono text-[12px] font-medium">'Autonomous Reasoning'</span> (18/42 preprints parsed)
             </p>
 </div>
@@ -362,10 +362,10 @@
 <div class="w-full sm:w-48 flex flex-col gap-1.5 shrink-0">
 <div class="flex justify-between font-label-sm text-label-sm text-outline">
 <span>Parsing preprints</span>
-<span class="text-secondary font-mono">42.8%</span>
+<span class="text-secondary font-mono" id="live-progress-label">42.8%</span>
 </div>
 <div class="w-full bg-surface-container-lowest h-1.5 rounded-full overflow-hidden">
-<div class="bg-secondary h-full rounded-full transition-all duration-300" style="width: 42.8%;"></div>
+<div class="bg-secondary h-full rounded-full transition-all duration-300" id="live-progress-bar" style="width: 42.8%;"></div>
 </div>
 </div>
 </div>
@@ -374,21 +374,21 @@
 <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-space-sm">
 <div class="flex items-center gap-space-xs">
 <h2 class="font-headline-sm text-headline-sm font-semibold text-on-surface">Recently Discovered Papers</h2>
-<span class="px-2 py-0.5 rounded-full bg-surface-container font-label-sm text-label-sm text-secondary">38 new</span>
+<span class="px-2 py-0.5 rounded-full bg-surface-container font-label-sm text-label-sm text-secondary" id="papers-count">38 new</span>
 </div>
 <!-- Filter Pills -->
 <div class="flex items-center gap-space-xs flex-wrap">
-<button class="px-space-sm py-1 rounded-lg bg-primary-container text-on-primary-container font-label-sm text-label-sm font-medium shadow-sm" type="button">
+<button class="px-space-sm py-1 rounded-lg bg-primary-container text-on-primary-container font-label-sm text-label-sm font-medium shadow-sm" id="filter-all-btn" type="button">
               All Papers (38)
             </button>
-<button class="px-space-sm py-1 rounded-lg bg-surface-container hover:bg-surface-container-high text-on-surface-variant hover:text-on-surface font-label-sm text-label-sm transition-colors" type="button">
+<button class="px-space-sm py-1 rounded-lg bg-surface-container hover:bg-surface-container-high text-on-surface-variant hover:text-on-surface font-label-sm text-label-sm transition-colors" id="filter-relevant-btn" type="button">
               Highly Relevant (90%+)
             </button>
-<button class="px-space-sm py-1 rounded-lg bg-surface-container hover:bg-surface-container-high text-on-surface-variant hover:text-on-surface font-label-sm text-label-sm transition-colors" type="button">
+<button class="px-space-sm py-1 rounded-lg bg-surface-container hover:bg-surface-container-high text-on-surface-variant hover:text-on-surface font-label-sm text-label-sm transition-colors" id="filter-recent-btn" type="button">
               Recent (Last 24h)
             </button>
 <div class="relative">
-<select class="bg-surface-container text-on-surface font-label-sm text-label-sm px-2.5 py-1 rounded-lg focus:outline-none appearance-none pr-6 cursor-pointer">
+<select class="bg-surface-container text-on-surface font-label-sm text-label-sm px-2.5 py-1 rounded-lg focus:outline-none appearance-none pr-6 cursor-pointer" id="topic-filter-select">
 <option>Filter by Topic: All</option>
 <option>AI Agents</option>
 <option>Multi-Agent Systems</option>
@@ -399,7 +399,7 @@
 </div>
 </div>
 <!-- Academic Paper Cards List -->
-<div class="flex flex-col gap-space-md">
+<div class="flex flex-col gap-space-md" id="papers-list">
 <!-- Card 1 -->
 <article class="p-space-md rounded-xl bg-surface-container-low hover:bg-surface-container transition-all flex flex-col gap-space-sm group">
 <div class="flex items-start justify-between gap-space-md">
@@ -571,15 +571,15 @@
 </div>
 </section>
 <!-- SECTION 4: SYSTEM EMPTY / FILTER EXHAUSTION STATE DEMO -->
-<div class="p-space-xl rounded-xl bg-surface-container-low flex flex-col items-center justify-center text-center">
+<div class="p-space-xl rounded-xl bg-surface-container-low flex flex-col items-center justify-center text-center" id="papers-empty-state" hidden>
 <div class="w-12 h-12 rounded-full bg-surface-container flex items-center justify-center mb-space-sm text-outline">
 <span class="material-symbols-outlined text-[24px]">filter_list_off</span>
 </div>
-<h4 class="font-headline-sm text-headline-sm font-medium text-on-surface">No preprints filtered out below 75% threshold</h4>
-<p class="font-body-sm text-body-sm text-on-surface-variant max-w-md mt-1 mb-space-md">
+<h4 class="font-headline-sm text-headline-sm font-medium text-on-surface" id="empty-title">No preprints filtered out below 75% threshold</h4>
+<p class="font-body-sm text-body-sm text-on-surface-variant max-w-md mt-1 mb-space-md" id="empty-text">
           Adjust filter parameters or expand monitored keywords to surface lower-scoring or broader exploratory preprints.
         </p>
-<button class="px-space-md py-1.5 rounded-lg bg-surface-container hover:bg-surface-container-high text-on-surface font-label-sm text-label-sm transition-colors" type="button">
+<button class="px-space-md py-1.5 rounded-lg bg-surface-container hover:bg-surface-container-high text-on-surface font-label-sm text-label-sm transition-colors" id="reset-filters-btn" type="button">
           Reset Filter Parameters
         </button>
 </div>
@@ -594,27 +594,27 @@
 <h3 class="font-headline-sm text-headline-sm font-semibold text-on-surface">Discovery Agent</h3>
 </div>
 <div class="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-secondary/10 text-secondary font-label-sm text-label-sm">
-<span class="w-2 h-2 rounded-full bg-secondary animate-pulse"></span>
-            Status: Idle / Ready
+<span class="w-2 h-2 rounded-full bg-secondary animate-pulse" id="daemon-status-dot"></span>
+            <span id="daemon-status">Status: Idle / Ready</span>
           </div>
 </div>
 <!-- Telemetry Grid -->
 <div class="grid grid-cols-2 gap-space-xs bg-surface-container/40 p-space-sm rounded-lg font-label-sm text-label-sm">
 <div class="flex flex-col p-1.5 bg-surface-container-lowest/60 rounded">
 <span class="text-outline">Last Scan</span>
-<span class="text-on-surface font-mono font-medium">14 mins ago</span>
+<span class="text-on-surface font-mono font-medium" id="daemon-last-scan">14 mins ago</span>
 </div>
 <div class="flex flex-col p-1.5 bg-surface-container-lowest/60 rounded">
 <span class="text-outline">Papers Fetched</span>
-<span class="text-on-surface font-mono font-medium">64 raw</span>
+<span class="text-on-surface font-mono font-medium" id="daemon-papers-fetched">64 raw</span>
 </div>
 <div class="flex flex-col p-1.5 bg-surface-container-lowest/60 rounded">
 <span class="text-outline">Duplicates Filtered</span>
-<span class="text-secondary font-mono font-medium">26 removed</span>
+<span class="text-secondary font-mono font-medium" id="daemon-duplicates">26 removed</span>
 </div>
 <div class="flex flex-col p-1.5 bg-surface-container-lowest/60 rounded">
 <span class="text-outline">Shortlisted &amp; Scored</span>
-<span class="text-primary font-mono font-medium">38 papers</span>
+<span class="text-primary font-mono font-medium" id="daemon-shortlisted">38 papers</span>
 </div>
 </div>
 <div class="flex flex-col gap-1 text-on-surface-variant font-body-sm text-body-sm">
@@ -623,7 +623,7 @@
             arXiv OAI-PMH Crawler v2.4 + Semantic Reranker (embed-gecko-003)
           </div>
 </div>
-<button class="w-full py-2 px-space-md rounded-lg bg-surface-container hover:bg-surface-container-high text-on-surface font-label-sm text-label-sm font-medium flex items-center justify-center gap-space-xs transition-colors" type="button">
+<button class="w-full py-2 px-space-md rounded-lg bg-surface-container hover:bg-surface-container-high text-on-surface font-label-sm text-label-sm font-medium flex items-center justify-center gap-space-xs transition-colors" id="trigger-ingestion-btn" type="button">
 <span class="material-symbols-outlined text-[16px] text-secondary">play_arrow</span>
           Trigger Manual Ingestion
         </button>
@@ -635,7 +635,7 @@
 <span class="font-label-sm text-label-sm text-outline">Live Trace</span>
 </div>
 <!-- Vertical Trace Timeline -->
-<div class="relative pl-6 flex flex-col gap-space-md before:content-[''] before:absolute before:left-2 before:top-2 before:bottom-2 before:w-0.5 before:bg-surface-container-high">
+<div class="relative pl-6 flex flex-col gap-space-md before:content-[''] before:absolute before:left-2 before:top-2 before:bottom-2 before:w-0.5 before:bg-surface-container-high" id="scan-activity-list">
 <!-- Trace Step 1 -->
 <div class="relative flex flex-col gap-0.5">
 <span class="absolute -left-6 top-1 w-2.5 h-2.5 rounded-full bg-secondary"></span>
@@ -701,7 +701,7 @@
 <!-- PANEL COMPONENT 3: ARCHIVE COVERAGE METRICS -->
 <div class="p-space-md rounded-xl bg-surface-container-low flex flex-col gap-space-sm">
 <h3 class="font-headline-sm text-headline-sm font-semibold text-on-surface">Archive Coverage</h3>
-<div class="flex flex-col gap-2 font-label-sm text-label-sm">
+<div class="flex flex-col gap-2 font-label-sm text-label-sm" id="archive-coverage-list">
 <div class="flex items-center justify-between text-on-surface-variant">
 <span>arXiv Preprints</span>
 <span class="text-secondary font-mono">100% Operational</span>
@@ -829,73 +829,471 @@
 </form>
 </div>
 </div>
-<!-- CLIENT-SIDE MICRO-INTERACTIONS -->
-<script>
-    (function initLiteratureWatch() {
-      const openModalBtn = document.getElementById('openModalBtn');
-      const closeModalBtn = document.getElementById('closeModalBtn');
-      const cancelModalBtn = document.getElementById('cancelModalBtn');
-      const modal = document.getElementById('addTopicModal');
-      const scanNowBtn = document.getElementById('scanNowBtn');
-      const form = document.getElementById('addTopicForm');
-      const topicSearchInput = document.getElementById('topicSearchInput');
+</div></main></div><script src="/static/api.js"></script><script src="/static/app.js"></script><script id="literature-watch-integration">
+(function () {
+  "use strict";
 
-      function toggleModal(open) {
-        if (!modal) return;
-        if (open) {
-          modal.classList.remove('hidden');
-        } else {
-          modal.classList.add('hidden');
-        }
-      }
+  window.initLiteratureWatch = function () {};
 
-      if (openModalBtn) openModalBtn.addEventListener('click', () => toggleModal(true));
-      if (closeModalBtn) closeModalBtn.addEventListener('click', () => toggleModal(false));
-      if (cancelModalBtn) cancelModalBtn.addEventListener('click', () => toggleModal(false));
+  const api = window.ScholarFlowAPI;
+  const state = { papers: [], filter: "all", scanRunning: false, loading: false };
+  const byId = (id) => document.getElementById(id);
+  const setText = (id, value) => {
+    const node = byId(id);
+    if (node) node.textContent = value == null ? "" : String(value);
+  };
+  const clear = (node) => {
+    if (!node) return;
+    while (node.firstChild) node.removeChild(node.firstChild);
+  };
+  const make = (tag, className, value) => {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    if (value !== undefined) node.textContent = String(value);
+    return node;
+  };
+  const formatNumber = (value) => {
+    const number = Number(value);
+    return Number.isFinite(number) ? number.toLocaleString() : "0";
+  };
+  const formatDate = (value) => {
+    if (!value) return "N/A";
+    const text = String(value);
+    return text.length >= 10 ? text.slice(0, 10) : text;
+  };
+  const relativeTime = (value) => {
+    const timestamp = Date.parse(value);
+    if (!Number.isFinite(timestamp)) return "N/A";
+    const diff = Date.now() - timestamp;
+    if (diff < 60000) return "Just now";
+    if (diff < 3600000) return `${Math.floor(diff / 60000)}m ago`;
+    if (diff < 86400000) return `${Math.floor(diff / 3600000)}h ago`;
+    return `${Math.floor(diff / 86400000)}d ago`;
+  };
+  const truncate = (value, limit) => {
+    const text = value == null ? "" : String(value);
+    return text.length > limit ? `${text.slice(0, limit - 1)}…` : text;
+  };
+  const errorText = (error) => (error && error.message ? error.message : "Request failed.");
 
-      // Close modal on escape key
-      window.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape' && modal && !modal.classList.contains('hidden')) {
-          toggleModal(false);
-        }
+  function setGlobalStatus(message, kind) {
+    setText("diagnostic-text", message);
+    setText("diagnostic-log-id", kind === "error" ? "Backend request failed" : "ScholarFlow API");
+  }
+
+  function sectionEmpty(container, message) {
+    clear(container);
+    if (container) {
+      container.appendChild(make(
+        "div",
+        "p-space-sm rounded-lg bg-surface-container-low text-on-surface-variant font-body-sm text-body-sm",
+        message
+      ));
+    }
+  }
+
+  function sectionError(container, message, retry) {
+    clear(container);
+    if (!container) return;
+    const box = make("div", "p-space-sm rounded-lg bg-error/10 text-error font-body-sm text-body-sm", message);
+    if (retry) {
+      const button = make("button", "mt-space-xs px-space-sm py-1 rounded bg-error/20 text-error font-label-sm text-label-sm", "Retry");
+      button.type = "button";
+      button.addEventListener("click", retry);
+      box.appendChild(button);
+    }
+    container.appendChild(box);
+  }
+
+  function setLoading(container, message) {
+    clear(container);
+    if (container) {
+      container.appendChild(make(
+        "div",
+        "p-space-sm rounded-lg bg-surface-container-low text-outline font-body-sm text-body-sm",
+        message
+      ));
+    }
+  }
+
+  function setButtonLoading(button, loading) {
+    if (!button) return;
+    button.disabled = loading;
+    button.setAttribute("aria-busy", loading ? "true" : "false");
+  }
+
+  async function withButton(button, action) {
+    if (!button || button.disabled) return;
+    setButtonLoading(button, true);
+    try {
+      await action();
+    } catch (error) {
+      setGlobalStatus(`Action failed: ${errorText(error)}`, "error");
+    } finally {
+      setButtonLoading(button, false);
+    }
+  }
+
+  function disableControl(id, reason) {
+    const control = byId(id);
+    if (!control) return;
+    control.disabled = true;
+    control.title = reason;
+    control.setAttribute("aria-disabled", "true");
+  }
+
+  function iconButton(icon, title, className) {
+    const button = make("button", className);
+    button.type = "button";
+    button.title = title;
+    button.appendChild(make("span", "material-symbols-outlined text-[18px]", icon));
+    return button;
+  }
+
+  function textButton(icon, label, className) {
+    const button = make("button", className);
+    button.type = "button";
+    button.appendChild(make("span", "material-symbols-outlined text-[15px]", icon));
+    button.appendChild(make("span", "", label));
+    return button;
+  }
+
+  function filteredPapers() {
+    const now = Date.now();
+    if (state.filter === "relevant") {
+      return state.papers.filter((paper) => Number(paper.relevance_score) >= 0.9);
+    }
+    if (state.filter === "recent") {
+      return state.papers.filter((paper) => {
+        const timestamp = Date.parse(paper.created_at || paper.published_date);
+        return Number.isFinite(timestamp) && now - timestamp <= 86400000;
       });
+    }
+    return state.papers;
+  }
 
-      // Quick simulated topic search filter
-      if (topicSearchInput) {
-        topicSearchInput.addEventListener('input', (e) => {
-          const query = e.target.value.toLowerCase();
-          const cards = document.querySelectorAll('section:first-of-type .grid > div');
-          cards.forEach((card) => {
-            const text = card.textContent.toLowerCase();
-            card.style.display = text.includes(query) ? '' : 'none';
-          });
-        });
+  function setFilterButton(id, active) {
+    const button = byId(id);
+    if (!button) return;
+    button.className = active
+      ? "px-space-sm py-1 rounded-lg bg-primary-container text-on-primary-container font-label-sm text-label-sm font-medium shadow-sm"
+      : "px-space-sm py-1 rounded-lg bg-surface-container hover:bg-surface-container-high text-on-surface-variant hover:text-on-surface font-label-sm text-label-sm transition-colors";
+    button.setAttribute("aria-pressed", active ? "true" : "false");
+  }
+
+  function renderPapers(papers) {
+    const list = byId("papers-list");
+    if (!list) return;
+    if (!Array.isArray(papers) || papers.length === 0) {
+      clear(list);
+      const empty = byId("papers-empty-state");
+      if (empty) empty.hidden = false;
+      setText("empty-title", "No papers match the current filter");
+      setText("empty-text", "Run a manual discovery scan or reset the filters to load papers from the local library.");
+      setText("papers-count", "0 shown");
+      return;
+    }
+
+    clear(list);
+    const empty = byId("papers-empty-state");
+    if (empty) empty.hidden = true;
+    setText("papers-count", `${papers.length} shown`);
+
+    papers.slice(0, 10).forEach((paper) => {
+      const article = make("article", "p-space-md rounded-xl bg-surface-container-low hover:bg-surface-container transition-all flex flex-col gap-space-sm group");
+      const top = make("div", "flex items-start justify-between gap-space-md");
+      const meta = make("div", "flex items-center gap-space-xs flex-wrap font-label-sm text-label-sm text-outline");
+      const score = Number(paper.relevance_score);
+      const match = Number.isFinite(score) ? `${Math.round(score <= 1 ? score * 100 : score)}% Match` : "New";
+      const matchBadge = make("span", "inline-flex items-center gap-1 px-2 py-0.5 rounded bg-secondary/10 text-secondary font-semibold");
+      matchBadge.appendChild(make("span", "w-1.5 h-1.5 rounded-full bg-secondary"));
+      matchBadge.appendChild(make("span", "", match));
+      meta.appendChild(matchBadge);
+      meta.appendChild(make("span", "", "•"));
+      meta.appendChild(make("span", "font-mono text-tertiary", paper.arxiv_id ? `arXiv:${paper.arxiv_id}` : paper.source || "Paper"));
+      meta.appendChild(make("span", "", "•"));
+      meta.appendChild(make("span", "", formatDate(paper.published_date || paper.created_at)));
+      meta.appendChild(make("span", "", "•"));
+      meta.appendChild(make("span", "text-on-surface-variant font-mono", paper.source || "local"));
+      const categories = String(paper.categories || "").split(",").map((item) => item.trim()).filter(Boolean);
+      if (categories.length > 0) {
+        meta.appendChild(make("span", "", "•"));
+        meta.appendChild(make("span", "px-1.5 py-0.5 rounded bg-surface-container text-primary font-medium", categories[0]));
       }
 
-      // Quick "Scan Now" micro-interaction feedback
-      if (scanNowBtn) {
-        scanNowBtn.addEventListener('click', () => {
-          const icon = scanNowBtn.querySelector('.material-symbols-outlined');
-          const originalText = scanNowBtn.querySelector('span:last-child').textContent;
-          if (icon) icon.classList.add('animate-spin');
-          scanNowBtn.querySelector('span:last-child').textContent = 'Scanning...';
-          setTimeout(() => {
-            if (icon) icon.classList.remove('animate-spin');
-            scanNowBtn.querySelector('span:last-child').textContent = 'Scan Complete';
-            setTimeout(() => {
-              scanNowBtn.querySelector('span:last-child').textContent = originalText;
-            }, 2000);
-          }, 1200);
-        });
-      }
+      const bookmark = iconButton(paper.is_favorite ? "bookmark" : "bookmark_border", paper.is_favorite ? "Remove bookmark" : "Bookmark", "p-1 text-outline hover:text-on-surface transition-colors");
+      bookmark.addEventListener("click", () => withButton(bookmark, async () => {
+        const next = !paper.is_favorite;
+        const result = await api.setPaperFavorite(paper.id, next);
+        if (!result || result.success !== true) throw new Error("Bookmark update did not succeed.");
+        paper.is_favorite = next;
+        bookmark.textContent = "";
+        bookmark.appendChild(make("span", "material-symbols-outlined text-[18px]", next ? "bookmark" : "bookmark_border"));
+        bookmark.title = next ? "Remove bookmark" : "Bookmark";
+        setGlobalStatus(next ? "Paper bookmarked." : "Bookmark removed.", "success");
+      }));
+      top.appendChild(meta);
+      top.appendChild(bookmark);
+      article.appendChild(top);
 
-      // Modal submit preview
-      if (form) {
-        form.addEventListener('submit', (e) => {
-          e.preventDefault();
-          toggleModal(false);
-        });
+      const title = make("h3", "font-headline-sm text-headline-sm font-semibold text-on-surface hover:text-primary transition-colors cursor-pointer leading-snug", paper.title || "Untitled paper");
+      title.addEventListener("click", () => {
+        window.location.href = `/paper_details.html?id=${encodeURIComponent(paper.id)}`;
+      });
+      article.appendChild(title);
+      article.appendChild(make("p", "font-body-sm text-body-sm text-outline mt-1", paper.authors || "Unknown authors"));
+      article.appendChild(make("p", "font-body-md text-body-md text-on-surface-variant leading-relaxed", truncate(paper.abstract, 280) || "No abstract available."));
+
+      const footer = make("div", "flex flex-col sm:flex-row sm:items-center justify-between gap-space-sm pt-space-xs");
+      const tags = make("div", "flex items-center gap-space-xs flex-wrap");
+      categories.slice(0, 3).forEach((category) => {
+        tags.appendChild(make("span", "font-label-sm text-label-sm px-2 py-0.5 rounded bg-surface-container text-on-surface-variant", `#${category.replace(/\s+/g, "")}`));
+      });
+      const actions = make("div", "flex items-center gap-space-xs shrink-0");
+
+      const analyze = textButton("auto_awesome", "AI Analyze", "flex items-center gap-1 px-space-sm py-1 rounded bg-surface-container hover:bg-surface-container-high text-primary font-label-sm text-label-sm transition-colors");
+      analyze.addEventListener("click", () => withButton(analyze, async () => {
+        const result = await api.runAnalysis({ paper_id: paper.id, max_papers: 1 });
+        if (!result || Number(result.analyses_completed) < 1) {
+          throw new Error(result && Array.isArray(result.errors) && result.errors.length ? result.errors.join(", ") : "Analysis did not complete.");
+        }
+        setGlobalStatus("Analysis completed.", "success");
+      }));
+      actions.appendChild(analyze);
+
+      const planner = textButton("event_upcoming", "Add to Planner", "flex items-center gap-1 px-space-sm py-1 rounded bg-surface-container hover:bg-surface-container-high text-on-surface-variant hover:text-on-surface font-label-sm text-label-sm transition-colors");
+      planner.disabled = true;
+      planner.title = "Open the paper and use Reading Planner to schedule it.";
+      actions.appendChild(planner);
+
+      const save = textButton("library_add", "Save to Library", "flex items-center gap-1 px-space-sm py-1 rounded bg-surface-container hover:bg-surface-container-high text-on-surface-variant hover:text-on-surface font-label-sm text-label-sm transition-colors");
+      save.addEventListener("click", () => withButton(save, async () => {
+        const result = await api.setPaperFavorite(paper.id, true);
+        if (!result || result.success !== true) throw new Error("Paper could not be saved.");
+        setGlobalStatus("Paper saved to library.", "success");
+      }));
+      actions.appendChild(save);
+
+      footer.appendChild(tags);
+      footer.appendChild(actions);
+      article.appendChild(footer);
+      list.appendChild(article);
+    });
+  }
+
+  function applyFilter() {
+    setFilterButton("filter-all-btn", state.filter === "all");
+    setFilterButton("filter-relevant-btn", state.filter === "relevant");
+    setFilterButton("filter-recent-btn", state.filter === "recent");
+    renderPapers(filteredPapers());
+  }
+
+  async function loadPapers() {
+    const list = byId("papers-list");
+    setLoading(list, "Loading discovered papers...");
+    try {
+      const papers = await api.listPapers({});
+      if (!Array.isArray(papers)) throw new Error("Invalid papers response.");
+      state.papers = papers;
+      const now = Date.now();
+      const week = 7 * 86400000;
+      const currentWeek = papers.filter((paper) => {
+        const timestamp = Date.parse(paper.created_at);
+        return Number.isFinite(timestamp) && timestamp >= now - week;
+      }).length;
+      const previousWeek = papers.filter((paper) => {
+        const timestamp = Date.parse(paper.created_at);
+        return Number.isFinite(timestamp) && timestamp >= now - (2 * week) && timestamp < now - week;
+      }).length;
+      const delta = currentWeek - previousWeek;
+      setText("stat-new-papers", formatNumber(currentWeek));
+      setText("stat-new-papers-badge", `${delta >= 0 ? "+" : ""}${formatNumber(delta)} vs last week`);
+      setText("stat-new-papers-icon", delta < 0 ? "trending_down" : "trending_up");
+      setText("stat-new-papers-note", `${formatNumber(papers.length)} loaded papers (max 100)`);
+      applyFilter();
+      return true;
+    } catch (error) {
+      sectionError(list, `Unable to load papers: ${errorText(error)}`, loadPapers);
+      setText("stat-new-papers", "—");
+      setText("stat-new-papers-badge", "Unavailable");
+      setText("stat-new-papers-note", "Papers unavailable");
+      setText("papers-count", "Unavailable");
+      setGlobalStatus(`Papers unavailable: ${errorText(error)}`, "error");
+      return false;
+    }
+  }
+
+  function renderLogs(logs) {
+    const list = byId("scan-activity-list");
+    if (!list) return;
+    if (!Array.isArray(logs) || logs.length === 0) {
+      sectionEmpty(list, "No agent activity reported.");
+      return;
+    }
+    clear(list);
+    logs.slice(0, 5).forEach((log) => {
+      const row = make("div", "relative flex flex-col gap-0.5");
+      const dot = make("span", "absolute -left-6 top-1 w-2.5 h-2.5 rounded-full bg-secondary");
+      row.appendChild(dot);
+      const meta = make("div", "flex items-center gap-space-xs font-label-sm text-label-sm text-outline");
+      meta.appendChild(make("span", "font-mono text-tertiary", relativeTime(log.created_at)));
+      meta.appendChild(make("span", "", "•"));
+      meta.appendChild(make("span", "text-on-surface font-medium", log.message || "Agent event"));
+      row.appendChild(meta);
+      if (log.tool_name || log.status) {
+        row.appendChild(make("p", "font-body-sm text-body-sm text-on-surface-variant", `${log.tool_name || "Agent"}${log.status ? ` • ${log.status}` : ""}`));
       }
-    })();
-  </script>
-</div></main></div><script src="/static/app.js"></script></body></html>
+      list.appendChild(row);
+    });
+  }
+
+  async function loadAgent() {
+    try {
+      const data = await api.getAgentStatus();
+      if (!data || typeof data !== "object") throw new Error("Invalid agent status response.");
+      const status = data.status || "IDLE";
+      const metrics = data.metrics || {};
+      const logs = Array.isArray(data.logs) ? data.logs : [];
+      const latest = logs[0];
+      setText("daemon-status", `Status: ${status}`);
+      const dot = byId("daemon-status-dot");
+      if (dot) dot.className = `w-2 h-2 rounded-full ${status === "RUNNING" ? "bg-secondary animate-pulse" : "bg-outline"}`;
+      setText("daemon-last-scan", latest ? relativeTime(latest.created_at) : "No scans");
+      setText("daemon-papers-fetched", `${formatNumber(metrics.papers_fetched)} raw`);
+      setText("daemon-duplicates", `${formatNumber(metrics.duplicates_skipped)} removed`);
+      setText("daemon-shortlisted", `${formatNumber(metrics.papers_saved)} papers`);
+      setText("stat-last-scan", latest ? relativeTime(latest.created_at) : "No scans");
+      setText("stat-last-scan-badge", status);
+      setText("stat-last-scan-note", latest ? `${latest.tool_name || "Agent"} • ${latest.status || "unknown"}` : "No agent logs");
+      const lastDot = byId("stat-last-scan-dot");
+      if (lastDot) lastDot.className = "w-1.5 h-1.5 rounded-full bg-secondary";
+      renderLogs(logs);
+      return true;
+    } catch (error) {
+      setText("daemon-status", "Status: Unavailable");
+      setText("daemon-last-scan", "Unavailable");
+      setText("daemon-papers-fetched", "—");
+      setText("daemon-duplicates", "—");
+      setText("daemon-shortlisted", "—");
+      setText("stat-last-scan", "Unavailable");
+      setText("stat-last-scan-badge", "Unavailable");
+      setText("stat-last-scan-note", "Agent status unavailable");
+      sectionError(byId("scan-activity-list"), `Unable to load agent status: ${errorText(error)}`, loadAgent);
+      setGlobalStatus(`Agent status unavailable: ${errorText(error)}`, "error");
+      return false;
+    }
+  }
+
+  async function handleScan() {
+    if (state.scanRunning || !api) return;
+    state.scanRunning = true;
+    const scanButton = byId("scanNowBtn");
+    const ingestButton = byId("trigger-ingestion-btn");
+    setButtonLoading(scanButton, true);
+    setButtonLoading(ingestButton, true);
+    setGlobalStatus("Running manual discovery scan...", "info");
+    try {
+      const result = await api.runDiscovery({ topic: "Autonomous AI Agents", max_papers: 5 });
+      if (!result || result.status !== "COMPLETED") {
+        const detail = result && Array.isArray(result.errors) && result.errors.length ? result.errors.join(", ") : "No completion status returned.";
+        throw new Error(`Scan did not complete: ${detail}`);
+      }
+      setGlobalStatus(`Scan complete: ${formatNumber(result.papers_saved)} papers saved.`, "success");
+      await initLiteratureWatchData();
+    } catch (error) {
+      setGlobalStatus(`Scan failed: ${errorText(error)}`, "error");
+    } finally {
+      state.scanRunning = false;
+      setButtonLoading(scanButton, false);
+      setButtonLoading(ingestButton, false);
+    }
+  }
+
+  function markUnsupported() {
+    disableControl("openModalBtn", "Topic management is not implemented in the backend.");
+    disableControl("topicSearchInput", "Topic filtering is unavailable without topic management.");
+    disableControl("topic-sort-select", "Topic sorting is unavailable without topic management.");
+    disableControl("topic-filter-select", "Topic filtering is unavailable without topic management.");
+
+    sectionEmpty(byId("topics-grid"), "Configured research topics are unavailable because the backend has no topic-management API.");
+    setText("topic-count", "—");
+    setText("stat-monitored-topics", "—");
+    setText("stat-monitored-topics-badge", "Unavailable");
+    setText("stat-monitored-topics-note", "Topic management is not implemented in the backend.");
+    const monitoredDot = byId("stat-monitored-topics-dot");
+    if (monitoredDot) monitoredDot.className = "w-1.5 h-1.5 rounded-full bg-outline";
+
+    setText("harvest-cycle-label", "Harvest Cycle: Manual Scan Only");
+    setText("page-description", "Discover academic preprints from the local ScholarFlow library and run manual scans. Automatic topic monitoring is not implemented.");
+    setText("live-status-label", "Sub-Process Unavailable");
+    setText("live-cycle-label", "Manual scans only");
+    setText("live-description", "Automatic topic monitoring is not implemented. Use Scan Now for a manual discovery run.");
+    setText("live-progress-label", "0%");
+    const liveBar = byId("live-progress-bar");
+    if (liveBar) liveBar.style.width = "0%";
+    const spinner = byId("live-spinner");
+    if (spinner) spinner.className = "material-symbols-outlined text-primary text-[24px]";
+
+    sectionEmpty(byId("archive-coverage-list"), "Archive coverage metrics are not exposed by the backend.");
+
+    const form = byId("addTopicForm");
+    if (form) {
+      form.addEventListener("submit", (event) => {
+        event.preventDefault();
+        setGlobalStatus("Topic creation is unavailable.", "error");
+      });
+    }
+  }
+
+  async function initLiteratureWatchData() {
+    if (!api) {
+      setGlobalStatus("API client unavailable.", "error");
+      return;
+    }
+    if (state.loading) return;
+    state.loading = true;
+    setGlobalStatus("Loading Literature Watch data...", "info");
+    const results = await Promise.allSettled([loadPapers(), loadAgent()]);
+    state.loading = false;
+    const failures = results.filter((result) => result.status === "rejected" || result.value === false).length;
+    if (failures > 0) {
+      setGlobalStatus(`${failures} Literature Watch section(s) could not be loaded.`, "error");
+    } else {
+      setGlobalStatus("Literature Watch data loaded.", "success");
+    }
+  }
+
+  const scanButton = byId("scanNowBtn");
+  if (scanButton) scanButton.addEventListener("click", handleScan);
+  const ingestButton = byId("trigger-ingestion-btn");
+  if (ingestButton) ingestButton.addEventListener("click", handleScan);
+  const allButton = byId("filter-all-btn");
+  if (allButton) allButton.addEventListener("click", () => { state.filter = "all"; applyFilter(); });
+  const relevantButton = byId("filter-relevant-btn");
+  if (relevantButton) relevantButton.addEventListener("click", () => { state.filter = "relevant"; applyFilter(); });
+  const recentButton = byId("filter-recent-btn");
+  if (recentButton) recentButton.addEventListener("click", () => { state.filter = "recent"; applyFilter(); });
+  const resetButton = byId("reset-filters-btn");
+  if (resetButton) resetButton.addEventListener("click", () => { state.filter = "all"; applyFilter(); });
+
+  markUnsupported();
+
+  window.ScholarFlowLiteratureWatch = {
+    init: initLiteratureWatchData,
+    loadPapers,
+    loadAgent,
+    handleScan,
+    applyFilter,
+    renderPapers,
+    renderLogs,
+    setGlobalStatus,
+    state,
+  };
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", initLiteratureWatchData);
+  } else {
+    initLiteratureWatchData();
+  }
+})();
+</script></body></html>

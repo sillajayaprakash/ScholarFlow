@@ -12,13 +12,13 @@
 </div>
 <div class="flex items-center flex-wrap gap-3">
 <h1 class="font-headline-lg text-headline-lg font-semibold tracking-tight text-on-surface">Agent Monitor</h1>
-<div class="inline-flex items-center gap-2 px-2.5 py-1 rounded bg-secondary-container/20 border border-secondary/30 text-secondary font-label-sm text-label-sm">
+<div class="inline-flex items-center gap-2 px-2.5 py-1 rounded bg-secondary-container/20 border border-secondary/30 text-secondary font-label-sm text-label-sm" id="agent-status-badge">
 <span class="relative flex h-2 w-2">
 <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-secondary opacity-75"></span>
 <span class="relative inline-flex rounded-full h-2 w-2 bg-secondary"></span>
 </span>
-<span class="font-medium tracking-wide">RUNNING</span>
-<span class="text-on-surface-variant font-mono">#RUN-8842 active</span>
+<span class="font-medium tracking-wide" id="agent-status-text">Loading</span>
+<span class="text-on-surface-variant font-mono" id="agent-status-step">Fetching status...</span>
 </div>
 </div>
 <p class="font-body-sm text-body-sm text-on-surface-variant max-w-3xl">
@@ -27,704 +27,405 @@
 </div>
 <!-- Controls -->
 <div class="flex items-center flex-wrap gap-2.5 shrink-0">
-<button class="inline-flex items-center gap-2 px-3 py-2 rounded-lg bg-surface-container-high hover:bg-surface-bright text-on-surface font-body-sm text-body-sm transition-colors border border-outline-variant/30">
+<button class="inline-flex items-center gap-2 px-3 py-2 rounded-lg bg-surface-container-high hover:bg-surface-bright text-on-surface font-body-sm text-body-sm transition-colors border border-outline-variant/30" id="run-discovery-btn" type="button">
 <span class="material-symbols-outlined text-[18px] text-tertiary">auto_awesome</span>
-<span>Run Research Workflow</span>
+<span>Run Discovery</span>
 </button>
-<button class="inline-flex items-center gap-2 px-3 py-2 rounded-lg bg-surface-container-high hover:bg-surface-bright text-on-surface font-body-sm text-body-sm transition-colors border border-outline-variant/30">
-<span class="material-symbols-outlined text-[18px] text-outline">pause</span>
-<span>Pause Agent</span>
+<button class="inline-flex items-center gap-2 px-3 py-2 rounded-lg bg-surface-container-high hover:bg-surface-bright text-on-surface font-body-sm text-body-sm transition-colors border border-outline-variant/30" id="run-analysis-btn" type="button">
+<span class="material-symbols-outlined text-[18px] text-tertiary">psychology</span>
+<span>Run Analysis</span>
 </button>
-<button class="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg bg-error-container text-on-error hover:bg-error transition-all font-body-sm text-body-sm font-semibold shadow-lg shadow-error/20 border border-error/40" id="stop-agent-btn">
+<button class="inline-flex items-center gap-2 px-3 py-2 rounded-lg bg-surface-container-high hover:bg-surface-bright text-on-surface font-body-sm text-body-sm transition-colors border border-outline-variant/30" id="run-brief-btn" type="button">
+<span class="material-symbols-outlined text-[18px] text-tertiary">description</span>
+<span>Run Weekly Brief</span>
+</button>
+<button class="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg bg-error-container text-on-error hover:bg-error transition-all font-body-sm text-body-sm font-semibold shadow-lg shadow-error/20 border border-error/40" id="stop-agent-btn" type="button">
 <span class="material-symbols-outlined text-[18px]">dangerous</span>
 <span>STOP AGENT</span>
 </button>
-</div>
-</section>
-<!-- AGENT STATUS OVERVIEW: 5 COMPACT KPI CARDS -->
-<section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
-<!-- 1. Current Status -->
-<div class="bg-surface-container-low rounded-xl p-3.5 border border-outline-variant/30 flex flex-col justify-between">
-<div class="flex items-center justify-between text-outline">
-<span class="font-label-sm text-label-sm uppercase tracking-wider">Engine Status</span>
-<span class="flex h-2 w-2 rounded-full bg-secondary"></span>
-</div>
-<div class="mt-2">
-<div class="font-headline-sm text-headline-sm font-semibold text-secondary flex items-center gap-2">
-<span>Running</span>
-</div>
-<div class="font-label-sm text-label-sm text-on-surface-variant mt-1 truncate">
-          Step 8 of 12 · AI Paper Analysis
-        </div>
-</div>
-</div>
-<!-- 2. Papers Processed -->
-<div class="bg-surface-container-low rounded-xl p-3.5 border border-outline-variant/30 flex flex-col justify-between">
-<div class="flex items-center justify-between text-outline">
-<span class="font-label-sm text-label-sm uppercase tracking-wider">Papers Ingested</span>
-<span class="px-1.5 py-0.5 rounded bg-secondary-container/20 text-secondary font-label-sm text-label-sm">+4 fetched</span>
-</div>
-<div class="mt-2">
-<div class="font-headline-sm text-headline-sm font-semibold text-on-surface font-mono">
-          4 <span class="text-outline font-normal">/ 5</span>
-</div>
-<div class="font-label-sm text-label-sm text-on-surface-variant mt-1 truncate">
-          Target: 5 papers cap · 80% complete
-        </div>
-</div>
-</div>
-<!-- 3. Tools Executed -->
-<div class="bg-surface-container-low rounded-xl p-3.5 border border-outline-variant/30 flex flex-col justify-between">
-<div class="flex items-center justify-between text-outline">
-<span class="font-label-sm text-label-sm uppercase tracking-wider">Tools Dispatched</span>
-<span class="material-symbols-outlined text-[16px] text-tertiary">terminal</span>
-</div>
-<div class="mt-2">
-<div class="font-headline-sm text-headline-sm font-semibold text-on-surface font-mono">
-          27 Calls
-        </div>
-<div class="font-label-sm text-label-sm text-secondary mt-1 truncate">
-          0 tool errors · 100% success rate
-        </div>
-</div>
-</div>
-<!-- 4. Tasks Completed -->
-<div class="bg-surface-container-low rounded-xl p-3.5 border border-outline-variant/30 flex flex-col justify-between">
-<div class="flex items-center justify-between text-outline">
-<span class="font-label-sm text-label-sm uppercase tracking-wider">Orchestration Steps</span>
-<span class="material-symbols-outlined text-[16px] text-secondary">check_circle</span>
-</div>
-<div class="mt-2">
-<div class="font-headline-sm text-headline-sm font-semibold text-on-surface font-mono">
-          7 Steps
-        </div>
-<div class="font-label-sm text-label-sm text-on-surface-variant mt-1 truncate">
-          Elapsed: 4m 18s · Est. left: 1m 05s
-        </div>
-</div>
-</div>
-<!-- 5. Errors & Retries -->
-<div class="bg-surface-container-low rounded-xl p-3.5 border border-outline-variant/30 flex flex-col justify-between">
-<div class="flex items-center justify-between text-outline">
-<span class="font-label-sm text-label-sm uppercase tracking-wider">Errors / Retries</span>
-<span class="material-symbols-outlined text-[16px] text-secondary">shield</span>
-</div>
-<div class="mt-2">
-<div class="font-headline-sm text-headline-sm font-semibold text-on-surface font-mono">
-          0 Failures
-        </div>
-<div class="font-label-sm text-label-sm text-tertiary mt-1 truncate">
-          1 rate-limit backoff resolved
-        </div>
-</div>
-</div>
-</section>
-<!-- TWO-COLUMN WORKSPACE: LEFT MAIN (68%) / RIGHT GUARDS & AUDIT (32%) -->
-<div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-<!-- LEFT COLUMN (~68%) -->
-<div class="lg:col-span-8 flex flex-col gap-6">
-<!-- 1. WORKFLOW PIPELINE TRACK -->
-<div class="bg-surface-container-low rounded-xl p-4 border border-outline-variant/30 flex flex-col gap-4">
-<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-surface-container-highest/60">
-<div class="flex items-center gap-2.5">
-<span class="material-symbols-outlined text-primary text-[22px]">account_tree</span>
-<div>
-<h2 class="font-headline-sm text-headline-sm font-semibold text-on-surface">
-                Autonomous Pre-Print Ingestion &amp; Verification
-              </h2>
-<div class="flex items-center gap-2 mt-0.5">
-<span class="font-label-sm text-label-sm text-outline font-mono">Run #RUN-8842</span>
-<span class="text-outline-variant">·</span>
-<span class="font-label-sm text-label-sm text-outline font-mono">Started 14:22:10 UTC</span>
-<span class="text-outline-variant">·</span>
-<span class="font-label-sm text-label-sm text-secondary font-mono">Elapsed 04:18</span>
-</div>
-</div>
-</div>
-<div class="flex items-center gap-3 self-end sm:self-center">
-<div class="flex flex-col text-right">
-<span class="font-label-sm text-label-sm text-outline">Pipeline Progress</span>
-<span class="font-label-sm text-label-sm font-mono text-primary">66% (8 of 12 steps)</span>
-</div>
-<div class="w-24 h-2 bg-surface-container-highest rounded-full overflow-hidden">
-<div class="bg-primary h-full rounded-full transition-all duration-500" style="width: 66%;"></div>
-</div>
-</div>
-</div>
-<!-- 12-Step Visual Pipeline Grid -->
-<div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-2">
-<!-- Step 1 -->
-<div class="p-2 rounded bg-surface-container-high/60 border border-secondary/20 flex flex-col gap-1">
-<div class="flex items-center justify-between">
-<span class="font-label-sm text-label-sm text-outline font-mono">01</span>
-<span class="material-symbols-outlined text-[14px] text-secondary">check_circle</span>
-</div>
-<span class="font-body-sm text-body-sm font-medium text-on-surface truncate">Trigger received</span>
-<span class="font-label-sm text-label-sm text-secondary font-mono">24ms</span>
-</div>
-<!-- Step 2 -->
-<div class="p-2 rounded bg-surface-container-high/60 border border-secondary/20 flex flex-col gap-1">
-<div class="flex items-center justify-between">
-<span class="font-label-sm text-label-sm text-outline font-mono">02</span>
-<span class="material-symbols-outlined text-[14px] text-secondary">check_circle</span>
-</div>
-<span class="font-body-sm text-body-sm font-medium text-on-surface truncate">Topics loaded</span>
-<span class="font-label-sm text-label-sm text-secondary font-mono">110ms</span>
-</div>
-<!-- Step 3 -->
-<div class="p-2 rounded bg-surface-container-high/60 border border-secondary/20 flex flex-col gap-1">
-<div class="flex items-center justify-between">
-<span class="font-label-sm text-label-sm text-outline font-mono">03</span>
-<span class="material-symbols-outlined text-[14px] text-secondary">check_circle</span>
-</div>
-<span class="font-body-sm text-body-sm font-medium text-on-surface truncate">Search arXiv</span>
-<span class="font-label-sm text-label-sm text-secondary font-mono">1,240ms</span>
-</div>
-<!-- Step 4 -->
-<div class="p-2 rounded bg-surface-container-high/60 border border-secondary/20 flex flex-col gap-1">
-<div class="flex items-center justify-between">
-<span class="font-label-sm text-label-sm text-outline font-mono">04</span>
-<span class="material-symbols-outlined text-[14px] text-secondary">check_circle</span>
-</div>
-<span class="font-body-sm text-body-sm font-medium text-on-surface truncate">Collect papers</span>
-<span class="font-label-sm text-label-sm text-secondary font-mono">3,180ms</span>
-</div>
-<!-- Step 5 -->
-<div class="p-2 rounded bg-surface-container-high/60 border border-secondary/20 flex flex-col gap-1">
-<div class="flex items-center justify-between">
-<span class="font-label-sm text-label-sm text-outline font-mono">05</span>
-<span class="material-symbols-outlined text-[14px] text-secondary">check_circle</span>
-</div>
-<span class="font-body-sm text-body-sm font-medium text-on-surface truncate">Normalize metadata</span>
-<span class="font-label-sm text-label-sm text-secondary font-mono">410ms</span>
-</div>
-<!-- Step 6 -->
-<div class="p-2 rounded bg-surface-container-high/60 border border-secondary/20 flex flex-col gap-1">
-<div class="flex items-center justify-between">
-<span class="font-label-sm text-label-sm text-outline font-mono">06</span>
-<span class="material-symbols-outlined text-[14px] text-secondary">check_circle</span>
-</div>
-<span class="font-body-sm text-body-sm font-medium text-on-surface truncate">Duplicate filter</span>
-<span class="font-label-sm text-label-sm text-secondary font-mono">310ms</span>
-</div>
-<!-- Step 7 -->
-<div class="p-2 rounded bg-surface-container-high/60 border border-secondary/20 flex flex-col gap-1">
-<div class="flex items-center justify-between">
-<span class="font-label-sm text-label-sm text-outline font-mono">07</span>
-<span class="material-symbols-outlined text-[14px] text-secondary">check_circle</span>
-</div>
-<span class="font-body-sm text-body-sm font-medium text-on-surface truncate">Relevance eval</span>
-<span class="font-label-sm text-label-sm text-secondary font-mono">890ms</span>
-</div>
-<!-- Step 8 (RUNNING) -->
-<div class="p-2 rounded bg-primary-container/20 border border-primary text-on-surface flex flex-col gap-1 shadow-[0_0_12px_rgba(128,131,255,0.25)] relative overflow-hidden">
-<div class="flex items-center justify-between">
-<span class="font-label-sm text-label-sm text-primary font-mono font-semibold">08 · ACTIVE</span>
-<span class="material-symbols-outlined text-[14px] text-primary animate-spin">progress_activity</span>
-</div>
-<span class="font-body-sm text-body-sm font-semibold text-primary truncate">AI paper analysis</span>
-<span class="font-label-sm text-label-sm text-primary-fixed-dim font-mono">Streaming 4.2s</span>
-</div>
-<!-- Step 9 -->
-<div class="p-2 rounded bg-surface-container-low border border-outline-variant/20 flex flex-col gap-1 opacity-70">
-<div class="flex items-center justify-between">
-<span class="font-label-sm text-label-sm text-outline font-mono">09</span>
-<span class="material-symbols-outlined text-[14px] text-outline">pending</span>
-</div>
-<span class="font-body-sm text-body-sm text-on-surface-variant truncate">Save to library</span>
-<span class="font-label-sm text-label-sm text-outline font-mono">Queued</span>
-</div>
-<!-- Step 10 -->
-<div class="p-2 rounded bg-surface-container-low border border-outline-variant/20 flex flex-col gap-1 opacity-70">
-<div class="flex items-center justify-between">
-<span class="font-label-sm text-label-sm text-outline font-mono">10</span>
-<span class="material-symbols-outlined text-[14px] text-outline">pending</span>
-</div>
-<span class="font-body-sm text-body-sm text-on-surface-variant truncate">Create reading tasks</span>
-<span class="font-label-sm text-label-sm text-outline font-mono">Queued</span>
-</div>
-<!-- Step 11 -->
-<div class="p-2 rounded bg-surface-container-low border border-outline-variant/20 flex flex-col gap-1 opacity-70">
-<div class="flex items-center justify-between">
-<span class="font-label-sm text-label-sm text-outline font-mono">11</span>
-<span class="material-symbols-outlined text-[14px] text-outline">pending</span>
-</div>
-<span class="font-body-sm text-body-sm text-on-surface-variant truncate">Verify DB state</span>
-<span class="font-label-sm text-label-sm text-outline font-mono">Queued</span>
-</div>
-<!-- Step 12 -->
-<div class="p-2 rounded bg-surface-container-low border border-outline-variant/20 flex flex-col gap-1 opacity-70">
-<div class="flex items-center justify-between">
-<span class="font-label-sm text-label-sm text-outline font-mono">12</span>
-<span class="material-symbols-outlined text-[14px] text-outline">flag</span>
-</div>
-<span class="font-body-sm text-body-sm text-on-surface-variant truncate">Workflow done</span>
-<span class="font-label-sm text-label-sm text-outline font-mono">Queued</span>
-</div>
-</div>
-</div>
-<!-- 2. CURRENT ACTIVE TASK INSPECTION CARD -->
-<div class="bg-surface-container-low rounded-xl p-5 border border-primary/40 relative overflow-hidden flex flex-col gap-4">
-<div class="absolute top-0 right-0 h-1 w-full bg-gradient-to-r from-transparent via-primary to-secondary"></div>
-<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-<div class="flex items-center gap-3">
-<div class="w-8 h-8 rounded-lg bg-primary-container/30 border border-primary/40 flex items-center justify-center shrink-0">
-<span class="material-symbols-outlined text-primary text-[20px] animate-pulse">psychology</span>
-</div>
-<div>
-<div class="flex items-center gap-2">
-<span class="font-label-sm text-label-sm uppercase tracking-wide px-2 py-0.5 rounded bg-primary-container/20 text-primary font-mono">ACTIVE TASK #8</span>
-<span class="font-label-sm text-label-sm text-secondary font-mono">Target: Lean 4 Soundness Extraction</span>
-</div>
-<h3 class="font-headline-sm text-headline-sm font-semibold text-on-surface mt-0.5">
-                Deep Semantic Synthesis &amp; Limitation Audit
-              </h3>
-</div>
-</div>
-<div class="flex items-center gap-2">
-<button class="px-2.5 py-1.5 rounded-lg bg-surface-container-high hover:bg-surface-bright text-on-surface font-body-sm text-body-sm border border-outline-variant/30 flex items-center gap-1.5 transition-colors">
-<span class="material-symbols-outlined text-[16px] text-tertiary">code</span>
-<span>Inspect Raw Prompts</span>
+<button class="inline-flex items-center gap-2 px-3 py-2 rounded-lg bg-surface-container-high hover:bg-surface-bright text-on-surface font-body-sm text-body-sm transition-colors border border-outline-variant/30" id="reset-agent-btn" type="button">
+<span class="material-symbols-outlined text-[18px] text-secondary">restart_alt</span>
+<span>Reset Stop</span>
 </button>
-<button class="px-2.5 py-1.5 rounded-lg bg-surface-container-high hover:bg-surface-bright text-on-surface font-body-sm text-body-sm border border-outline-variant/30 transition-colors">
-              Skip Step
-            </button>
-<button class="px-2.5 py-1.5 rounded-lg bg-surface-container-high hover:bg-surface-bright text-outline hover:text-on-surface font-body-sm text-body-sm border border-outline-variant/30 transition-colors">
-              Pause Task
-            </button>
 </div>
-</div>
-<!-- Task Metadata Chips -->
-<div class="grid grid-cols-1 md:grid-cols-2 gap-3 p-3 rounded-lg bg-surface-container-lowest/80 border border-outline-variant/20">
-<div class="flex flex-col gap-1">
-<span class="font-label-sm text-label-sm text-outline uppercase tracking-wider">Target Paper</span>
-<div class="flex items-start gap-2">
-<span class="material-symbols-outlined text-[18px] text-secondary shrink-0 mt-0.5">description</span>
-<div class="flex flex-col">
-<span class="font-body-sm text-body-sm text-on-surface font-medium leading-snug">Generative Agent Architectures for Autonomous Theorem Proving in Lean 4</span>
-<span class="font-label-sm text-label-sm text-tertiary font-mono">arXiv:2502.19041 [cs.AI, cs.LO]</span>
-</div>
-</div>
-</div>
-<div class="flex flex-col gap-1">
-<span class="font-label-sm text-label-sm text-outline uppercase tracking-wider">Sub-Action in Execution</span>
-<span class="font-body-sm text-body-sm text-on-surface font-medium">Running LLM extraction on Section 4: Dual-Loop Reflector Architecture</span>
-<span class="font-label-sm text-label-sm text-on-surface-variant font-mono">Context window: 14,820 tokens · model: claude-3-5-sonnet-academic</span>
-</div>
-</div>
-<!-- Live Telemetry Stream Box -->
-<div class="p-3.5 rounded-lg bg-surface-container-lowest font-mono text-label-sm text-label-sm border border-outline-variant/30 flex flex-col gap-2">
-<div class="flex items-center justify-between text-outline border-b border-surface-container-highest/60 pb-2">
-<div class="flex items-center gap-2">
-<span class="w-2 h-2 rounded-full bg-secondary animate-ping"></span>
-<span class="text-secondary font-medium">LLM Reasoning Stream (stdout)</span>
-</div>
-<span class="text-outline">Latency: 18ms/token · Temp: 0.20</span>
-</div>
-<p class="text-on-surface-variant leading-relaxed font-label-sm">
-<span class="text-secondary font-semibold">[PARSE_OK]</span> Parsed 14,820 tokens · Validating proof soundness against Lean 4 kernel definitions...<br/>
-<span class="text-primary font-semibold">[SYNTH]</span> Theorem 4.2 identified: <code class="text-primary-fixed bg-surface-container-high px-1 py-0.5 rounded">∀ (env : LeanEnv), ReflectorAgent(env) ⊢ ProofCompleteness(0.942)</code><br/>
-<span class="text-tertiary font-semibold">[GUARDRAIL]</span> 0 hallucinations detected across 6 formal verification theorems.
-          </p>
-</div>
-</div>
-<!-- 3. TOOL EXECUTION AUDIT LOG -->
-<div class="bg-surface-container-low rounded-xl border border-outline-variant/30 flex flex-col">
-<div class="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-surface-container-highest/60">
-<div class="flex items-center gap-3">
-<div class="w-7 h-7 rounded bg-surface-container-highest flex items-center justify-center">
-<span class="material-symbols-outlined text-[18px] text-tertiary">terminal</span>
-</div>
-<div>
-<h3 class="font-headline-sm text-headline-sm font-semibold text-on-surface">Tool Execution Log</h3>
-<span class="font-label-sm text-label-sm text-outline">Real-time audit trace for external tool calls &amp; API dispatches</span>
-</div>
-</div>
-<div class="flex items-center gap-2 flex-wrap">
-<!-- Filter Pills -->
-<div class="flex items-center bg-surface-container-highest/50 p-1 rounded-lg border border-outline-variant/20">
-<button class="px-2 py-1 rounded font-label-sm text-label-sm bg-primary-container text-on-primary-container font-medium">All (27)</button>
-<button class="px-2 py-1 rounded font-label-sm text-label-sm text-outline hover:text-on-surface">arXiv</button>
-<button class="px-2 py-1 rounded font-label-sm text-label-sm text-outline hover:text-on-surface">AI Synth</button>
-<button class="px-2 py-1 rounded font-label-sm text-label-sm text-outline hover:text-on-surface">VectorDB</button>
-</div>
-<div class="flex items-center gap-1.5 px-2.5 py-1 rounded bg-surface-container-high border border-outline-variant/30 text-secondary font-label-sm text-label-sm">
-<span class="w-1.5 h-1.5 rounded-full bg-secondary"></span>
-<span>Auto-scroll ON</span>
-</div>
-</div>
-</div>
-<!-- Execution Table -->
-<div class="overflow-x-auto">
-<table class="w-full text-left font-body-sm text-body-sm">
-<thead class="bg-surface-container-lowest/60 text-outline font-label-sm text-label-sm uppercase tracking-wider border-b border-surface-container-highest/60">
-<tr>
-<th class="py-2.5 px-4 font-normal">Timestamp</th>
-<th class="py-2.5 px-4 font-normal">Tool</th>
-<th class="py-2.5 px-4 font-normal">Action</th>
-<th class="py-2.5 px-4 font-normal">Input / Parameters</th>
-<th class="py-2.5 px-4 font-normal">Output Summary</th>
-<th class="py-2.5 px-4 font-normal">Duration</th>
-<th class="py-2.5 px-4 font-normal text-right">Status</th>
-</tr>
-</thead>
-<tbody class="divide-y divide-surface-container-highest/30 font-mono text-label-sm">
-<!-- Row 1: arXiv search -->
-<tr class="hover:bg-surface-container-high/40 transition-colors">
-<td class="py-3 px-4 text-outline">14:22:12</td>
-<td class="py-3 px-4 font-medium text-tertiary">arXiv Search</td>
-<td class="py-3 px-4 text-on-surface">query_arxiv</td>
-<td class="py-3 px-4 text-outline truncate max-w-[140px]" title='{"topic": "cs.AI cs.LO", "limit": 10}'>{"topic":"cs.AI.."}</td>
-<td class="py-3 px-4 text-on-surface-variant">Found 8 candidate preprints</td>
-<td class="py-3 px-4 text-outline">1,240ms</td>
-<td class="py-3 px-4 text-right">
-<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-secondary-container/20 text-secondary">
-<span class="material-symbols-outlined text-[12px]">check</span> Success
-                  </span>
-</td>
-</tr>
-<!-- Row 2: Paper Fetch -->
-<tr class="hover:bg-surface-container-high/40 transition-colors">
-<td class="py-3 px-4 text-outline">14:22:15</td>
-<td class="py-3 px-4 font-medium text-tertiary">Paper Fetch</td>
-<td class="py-3 px-4 text-on-surface">download_pdf</td>
-<td class="py-3 px-4 text-outline truncate max-w-[140px]" title='{"arxiv_id": "2502.19041"}'>{"id":"2502.19041"}</td>
-<td class="py-3 px-4 text-on-surface-variant">18 pages parsed, 14,820 tokens</td>
-<td class="py-3 px-4 text-outline">3,180ms</td>
-<td class="py-3 px-4 text-right">
-<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-secondary-container/20 text-secondary">
-<span class="material-symbols-outlined text-[12px]">check</span> Success
-                  </span>
-</td>
-</tr>
-<!-- Row 3: Duplicate Checker -->
-<tr class="hover:bg-surface-container-high/40 transition-colors">
-<td class="py-3 px-4 text-outline">14:22:19</td>
-<td class="py-3 px-4 font-medium text-tertiary">Duplicate Checker</td>
-<td class="py-3 px-4 text-on-surface">cosine_sim</td>
-<td class="py-3 px-4 text-outline truncate max-w-[140px]" title='{"threshold": 0.88, "corpus_size": 316}'>{"thresh":0.88}</td>
-<td class="py-3 px-4 text-on-surface-variant">2 dupes filtered, 6 unique</td>
-<td class="py-3 px-4 text-outline">410ms</td>
-<td class="py-3 px-4 text-right">
-<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-secondary-container/20 text-secondary">
-<span class="material-symbols-outlined text-[12px]">check</span> Success
-                  </span>
-</td>
-</tr>
-<!-- Row 4: Relevance Scorer -->
-<tr class="hover:bg-surface-container-high/40 transition-colors">
-<td class="py-3 px-4 text-outline">14:22:21</td>
-<td class="py-3 px-4 font-medium text-tertiary">Relevance Scorer</td>
-<td class="py-3 px-4 text-on-surface">score_hypotheses</td>
-<td class="py-3 px-4 text-outline truncate max-w-[140px]">{"eval_mode":"strict"}</td>
-<td class="py-3 px-4 text-on-surface-variant">Ranked 98% match on thesis</td>
-<td class="py-3 px-4 text-outline">890ms</td>
-<td class="py-3 px-4 text-right">
-<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-secondary-container/20 text-secondary">
-<span class="material-symbols-outlined text-[12px]">check</span> Success
-                  </span>
-</td>
-</tr>
-<!-- Row 5: AI Analyzer (Active Expanded Row) -->
-<tr class="bg-primary-container/10 border-t border-b border-primary/30">
-<td class="py-3 px-4 text-primary font-medium">14:22:24</td>
-<td class="py-3 px-4 font-semibold text-primary">AI Analyzer</td>
-<td class="py-3 px-4 text-on-surface">synthesize_formal_paper</td>
-<td class="py-3 px-4 text-outline truncate max-w-[140px]">{"temp":0.2,"top_p":0.95}</td>
-<td class="py-3 px-4 text-on-surface font-sans">Synthesizing theorem proofs...</td>
-<td class="py-3 px-4 text-primary">4,210ms</td>
-<td class="py-3 px-4 text-right">
-<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-primary-container text-on-primary-container font-semibold animate-pulse">
-<span class="material-symbols-outlined text-[12px]">sync</span> Streaming
-                  </span>
-</td>
-</tr>
-</tbody>
-</table>
-</div>
-<!-- Expanded JSON Audit Snippet Preview -->
-<div class="p-3 bg-surface-container-lowest border-t border-surface-container-highest/60 flex flex-col gap-1.5">
-<div class="flex items-center justify-between text-outline font-label-sm text-label-sm">
-<span class="flex items-center gap-1 text-primary">
-<span class="material-symbols-outlined text-[14px]">data_object</span>
-<span>Payload Inspector: Tool Call #27 (AI Analyzer response schema)</span>
-</span>
-<span class="font-mono">Format: JSON-Schema Draft-07</span>
-</div>
-<pre class="font-mono text-label-sm text-label-sm text-on-surface-variant bg-surface-container-low p-2.5 rounded border border-outline-variant/20 overflow-x-auto"><code>{
-  "paper_id": "2502.19041",
-  "lean_theorems_identified": 6,
-  "confidence_score": 0.984,
-  "key_contributions": [
-    "Dual-loop reflector architecture for Lean 4 formalization",
-    "Self-correcting tactic generation with 78.4% success on MiniF2F"
-  ],
-  "verification_claims_validated": true
-}</code></pre>
-</div>
-</div>
-<!-- 4. AGENT EVENT MILESTONES TIMELINE -->
-<div class="bg-surface-container-low rounded-xl p-4 border border-outline-variant/30 flex flex-col gap-3">
-<div class="flex items-center justify-between">
-<h3 class="font-headline-sm text-headline-sm font-semibold text-on-surface">Agent Event Milestone Timeline</h3>
-<span class="font-label-sm text-label-sm text-outline font-mono">Syncing daemon #4102</span>
-</div>
-<div class="relative pl-6 space-y-4 before:absolute before:left-2 before:top-2 before:bottom-2 before:w-0.5 before:bg-surface-container-highest">
-<div class="relative flex flex-col gap-0.5">
-<span class="absolute -left-6 top-1 w-2.5 h-2.5 rounded-full bg-secondary"></span>
-<div class="flex items-center gap-2">
-<span class="font-label-sm text-label-sm font-mono text-secondary">14:22:10</span>
-<span class="font-body-sm text-body-sm text-on-surface font-medium">Workflow Initiated</span>
-</div>
-<p class="font-body-sm text-body-sm text-on-surface-variant">Scheduled daemon cycle #4102 triggered automatically based on research cron schedule.</p>
-</div>
-<div class="relative flex flex-col gap-0.5">
-<span class="absolute -left-6 top-1 w-2.5 h-2.5 rounded-full bg-secondary"></span>
-<div class="flex items-center gap-2">
-<span class="font-label-sm text-label-sm font-mono text-secondary">14:22:12</span>
-<span class="font-body-sm text-body-sm text-on-surface font-medium">arXiv Query Dispatched</span>
-</div>
-<p class="font-body-sm text-body-sm text-on-surface-variant">Dispatched API query across <code class="text-tertiary">cs.AI</code> and <code class="text-tertiary">cs.LO</code> categories with relevance window 7 days.</p>
-</div>
-<div class="relative flex flex-col gap-0.5">
-<span class="absolute -left-6 top-1 w-2.5 h-2.5 rounded-full bg-secondary"></span>
-<div class="flex items-center gap-2">
-<span class="font-label-sm text-label-sm font-mono text-secondary">14:22:16</span>
-<span class="font-body-sm text-body-sm text-on-surface font-medium">Preprints Retrieved &amp; Canonicalized</span>
-</div>
-<p class="font-body-sm text-body-sm text-on-surface-variant">8 preprints ingested; raw Atom/XML records converted into ScholarFlow canonical schema.</p>
-</div>
-<div class="relative flex flex-col gap-0.5">
-<span class="absolute -left-6 top-1 w-2.5 h-2.5 rounded-full bg-secondary"></span>
-<div class="flex items-center gap-2">
-<span class="font-label-sm text-label-sm font-mono text-secondary">14:22:19</span>
-<span class="font-body-sm text-body-sm text-on-surface font-medium">Vector Deduplication Finished</span>
-</div>
-<p class="font-body-sm text-body-sm text-on-surface-variant">Deduplication against local SQLite vector store completed (2 filtered, 6 unique items preserved).</p>
-</div>
-<div class="relative flex flex-col gap-0.5">
-<span class="absolute -left-6 top-1 w-2.5 h-2.5 rounded-full bg-secondary"></span>
-<div class="flex items-center gap-2">
-<span class="font-label-sm text-label-sm font-mono text-secondary">14:22:23</span>
-<span class="font-body-sm text-body-sm text-on-surface font-medium">Relevance Scoring Evaluated</span>
-</div>
-<p class="font-body-sm text-body-sm text-on-surface-variant">arXiv:2502.19041 ranked #1 with 98% match against Active Thesis hypothesis graph.</p>
-</div>
-<div class="relative flex flex-col gap-0.5">
-<span class="absolute -left-6 top-1 w-2.5 h-2.5 rounded-full bg-primary animate-ping"></span>
-<div class="flex items-center gap-2">
-<span class="font-label-sm text-label-sm font-mono text-primary">14:22:30</span>
-<span class="font-body-sm text-body-sm text-primary font-semibold">AI Paper Analysis Initialized</span>
-</div>
-<p class="font-body-sm text-body-sm text-on-surface-variant">Active processing stream for top-ranked theorem proving paper underway.</p>
-</div>
-</div>
-</div>
-</div>
-<!-- RIGHT COLUMN (~32%): SAFETY CONTROLS, EMERGENCY HALT, RUN HISTORY, STATES -->
-<div class="lg:col-span-4 flex flex-col gap-6">
-<!-- 1. SAFETY & BOUNDARY CONTROL PANEL -->
-<div class="bg-surface-container-low rounded-xl p-4 border border-outline-variant/30 flex flex-col gap-4">
-<div class="flex items-center justify-between pb-3 border-b border-surface-container-highest/60">
-<div class="flex items-center gap-2">
-<span class="material-symbols-outlined text-secondary text-[20px]">verified_user</span>
-<h3 class="font-headline-sm text-headline-sm font-semibold text-on-surface">Safety &amp; Guardrails</h3>
-</div>
-<span class="px-2 py-0.5 rounded bg-secondary-container/20 text-secondary font-label-sm text-label-sm border border-secondary/30">
-            100% Policy Compliant
-          </span>
-</div>
-<!-- Guardrail parameters -->
-<div class="flex flex-col gap-3 font-body-sm text-body-sm">
-<!-- Parameter 1 -->
-<div class="p-2.5 rounded-lg bg-surface-container-lowest flex items-center justify-between border border-outline-variant/20">
-<div class="flex flex-col">
-<span class="text-on-surface font-medium">Max Papers / Run</span>
-<span class="font-label-sm text-label-sm text-outline">Hard ceiling limit: 10</span>
-</div>
-<span class="font-mono text-label-sm text-secondary bg-surface-container-high px-2 py-1 rounded">5 papers</span>
-</div>
-<!-- Parameter 2 -->
-<div class="p-2.5 rounded-lg bg-surface-container-lowest flex items-center justify-between border border-outline-variant/20">
-<div class="flex flex-col">
-<span class="text-on-surface font-medium">Max Agent Steps</span>
-<span class="font-label-sm text-label-sm text-outline">Current run step: 8</span>
-</div>
-<span class="font-mono text-label-sm text-secondary bg-surface-container-high px-2 py-1 rounded">30 steps</span>
-</div>
-<!-- Parameter 3 -->
-<div class="p-2.5 rounded-lg bg-surface-container-lowest flex items-center justify-between border border-outline-variant/20">
-<div class="flex flex-col">
-<span class="text-on-surface font-medium">Retry Limit</span>
-<span class="font-label-sm text-label-sm text-outline">Exp. backoff (1 used)</span>
-</div>
-<span class="font-mono text-label-sm text-on-surface bg-surface-container-high px-2 py-1 rounded">3 max</span>
-</div>
-<!-- Parameter 4: Whitelist -->
-<div class="p-2.5 rounded-lg bg-surface-container-lowest flex flex-col gap-1.5 border border-outline-variant/20">
-<div class="flex items-center justify-between">
-<span class="text-on-surface font-medium">Allowed Tools Whitelist</span>
-<span class="font-label-sm text-label-sm text-secondary font-mono">8 tools active</span>
-</div>
-<div class="flex flex-wrap gap-1">
-<span class="px-1.5 py-0.5 rounded bg-surface-container-high font-mono text-label-sm text-outline">arXiv</span>
-<span class="px-1.5 py-0.5 rounded bg-surface-container-high font-mono text-label-sm text-outline">PDFParse</span>
-<span class="px-1.5 py-0.5 rounded bg-surface-container-high font-mono text-label-sm text-outline">VectorDB</span>
-<span class="px-1.5 py-0.5 rounded bg-surface-container-high font-mono text-label-sm text-outline">LLMSynth</span>
-<span class="px-1.5 py-0.5 rounded bg-surface-container-high font-mono text-label-sm text-outline">DBWriter</span>
-<span class="px-1.5 py-0.5 rounded bg-surface-container-high font-mono text-label-sm text-error/80">No Bash</span>
-</div>
-</div>
-<!-- Boundary Flags -->
-<div class="space-y-2 pt-1">
-<div class="flex items-center justify-between text-body-sm">
-<span class="text-on-surface-variant flex items-center gap-1.5">
-<span class="material-symbols-outlined text-[16px] text-secondary">lock</span>
-                Human Approval Gates
-              </span>
-<span class="font-mono text-label-sm text-secondary">ACTIVE</span>
-</div>
-<div class="flex items-center justify-between text-body-sm">
-<span class="text-on-surface-variant flex items-center gap-1.5">
-<span class="material-symbols-outlined text-[16px] text-secondary">shield</span>
-                Prompt Injection Shield
-              </span>
-<span class="font-mono text-label-sm text-secondary">Llama-Guard</span>
-</div>
-<div class="flex items-center justify-between text-body-sm">
-<span class="text-on-surface-variant flex items-center gap-1.5">
-<span class="material-symbols-outlined text-[16px] text-secondary">sync_saved_locally</span>
-                DB ACID Rollback Token
-              </span>
-<span class="font-mono text-label-sm text-secondary">ARMED</span>
-</div>
-</div>
-</div>
-</div>
-<!-- 2. EMERGENCY STOP MODAL PREVIEW / CONFIRMATION BOX -->
-<div class="bg-error-container/20 rounded-xl p-4 border border-error/50 flex flex-col gap-3 shadow-lg shadow-error/10" id="stop-modal-box">
-<div class="flex items-center gap-2 text-error">
-<span class="material-symbols-outlined text-[20px]">warning</span>
-<h4 class="font-headline-sm text-headline-sm font-semibold text-error">Emergency Workflow Halt</h4>
-</div>
-<p class="font-body-sm text-body-sm text-on-surface">
-          Halt and abort research workflow <span class="font-mono text-error font-medium">#RUN-8842</span>?
-        </p>
-<div class="p-2.5 rounded bg-surface-container-lowest text-label-sm font-label-sm text-on-surface-variant border border-outline-variant/20">
-<span class="text-error font-medium">Safety Action:</span> Immediately halts running LLM tool calls. Papers already stored in library are preserved; uncommitted database transactions are reverted gracefully without data corruption.
-        </div>
-<div class="flex items-center gap-2 pt-1">
-<button class="flex-1 py-1.5 px-3 rounded-lg bg-surface-container-high hover:bg-surface-bright text-on-surface font-body-sm text-body-sm border border-outline-variant/30 text-center transition-colors">
-            Cancel
-          </button>
-<button class="flex-1 py-1.5 px-3 rounded-lg bg-error hover:bg-error-container text-on-error font-body-sm text-body-sm font-semibold text-center transition-colors shadow">
-            Confirm &amp; Rollback
-          </button>
-</div>
-</div>
-<!-- 3. RECENT RUN HISTORY -->
-<div class="bg-surface-container-low rounded-xl p-4 border border-outline-variant/30 flex flex-col gap-3">
-<div class="flex items-center justify-between pb-2 border-b border-surface-container-highest/60">
-<h3 class="font-headline-sm text-headline-sm font-semibold text-on-surface">Recent Run History</h3>
-<a class="font-label-sm text-label-sm text-primary hover:underline" href="#">View All</a>
-</div>
-<div class="space-y-2.5 font-body-sm text-body-sm">
-<!-- Run Item 1 -->
-<div class="p-2.5 rounded-lg bg-surface-container-lowest border border-outline-variant/20 flex flex-col gap-1.5 hover:border-outline-variant/40 transition-colors">
-<div class="flex items-center justify-between font-mono text-label-sm">
-<span class="text-primary font-medium">#RUN-8841</span>
-<span class="text-secondary flex items-center gap-1">
-<span class="w-1.5 h-1.5 rounded-full bg-secondary"></span> Completed
-              </span>
-</div>
-<div class="flex items-center justify-between text-outline text-label-sm font-label-sm">
-<span>Feb 24, 08:30 UTC</span>
-<span>5m 12s duration</span>
-</div>
-<div class="flex items-center justify-between pt-1 border-t border-surface-container-highest/40 font-label-sm text-label-sm">
-<span class="text-on-surface-variant font-mono">6 ingested · 4 saved · 4 tasks</span>
-<a class="text-tertiary hover:underline" href="#">Trace →</a>
-</div>
-</div>
-<!-- Run Item 2 -->
-<div class="p-2.5 rounded-lg bg-surface-container-lowest border border-outline-variant/20 flex flex-col gap-1.5 hover:border-outline-variant/40 transition-colors">
-<div class="flex items-center justify-between font-mono text-label-sm">
-<span class="text-primary font-medium">#RUN-8840</span>
-<span class="text-secondary flex items-center gap-1">
-<span class="w-1.5 h-1.5 rounded-full bg-secondary"></span> Completed
-              </span>
-</div>
-<div class="flex items-center justify-between text-outline text-label-sm font-label-sm">
-<span>Feb 23, 19:15 UTC</span>
-<span>4m 45s duration</span>
-</div>
-<div class="flex items-center justify-between pt-1 border-t border-surface-container-highest/40 font-label-sm text-label-sm">
-<span class="text-on-surface-variant font-mono">5 ingested · 3 saved · 3 tasks</span>
-<a class="text-tertiary hover:underline" href="#">Trace →</a>
-</div>
-</div>
-<!-- Run Item 3 (Stopped) -->
-<div class="p-2.5 rounded-lg bg-surface-container-lowest border border-outline-variant/20 flex flex-col gap-1.5 hover:border-outline-variant/40 transition-colors">
-<div class="flex items-center justify-between font-mono text-label-sm">
-<span class="text-primary font-medium">#RUN-8839</span>
-<span class="text-on-secondary-container bg-secondary-container/20 px-1.5 py-0.2 rounded font-sans text-[11px] text-secondary">
-                User Stopped
-              </span>
-</div>
-<div class="flex items-center justify-between text-outline text-label-sm font-label-sm">
-<span>Feb 22, 14:00 UTC</span>
-<span>2m 10s duration</span>
-</div>
-<div class="flex items-center justify-between pt-1 border-t border-surface-container-highest/40 font-label-sm text-label-sm">
-<span class="text-on-surface-variant font-mono">8 ingested · 0 saved (rolled back)</span>
-<a class="text-tertiary hover:underline" href="#">Trace →</a>
-</div>
-</div>
-</div>
-</div>
-<!-- 4. SYSTEM & EDGE STATES PREVIEWS -->
-<div class="bg-surface-container-low rounded-xl p-4 border border-outline-variant/30 flex flex-col gap-3">
-<h4 class="font-headline-sm text-headline-sm font-semibold text-on-surface">Runtime Edge Previews</h4>
-<!-- Error State Card Preview -->
-<div class="p-3 rounded-lg bg-surface-container-lowest border border-error/30 flex flex-col gap-2">
-<div class="flex items-center justify-between">
-<span class="font-label-sm text-label-sm text-error font-medium flex items-center gap-1 font-mono">
-<span class="material-symbols-outlined text-[14px]">error</span>
-              RUN-8835 Failed at Step 3
-            </span>
-<span class="font-label-sm text-label-sm text-outline font-mono">arXiv Rate Limit</span>
-</div>
-<p class="font-body-sm text-body-sm text-on-surface-variant">HTTP 429 Too Many Requests while pinging arXiv export API.</p>
-<div class="flex items-center gap-2 pt-1">
-<button class="px-2 py-1 rounded bg-error-container text-on-error font-label-sm text-label-sm hover:bg-error transition-colors">Retry Step</button>
-<button class="px-2 py-1 rounded bg-surface-container-high text-on-surface-variant font-label-sm text-label-sm hover:text-on-surface">Stack Trace</button>
-</div>
-</div>
-<!-- First-Run Empty State Preview -->
-<div class="p-3 rounded-lg bg-surface-container-lowest border border-outline-variant/20 flex flex-col items-center text-center gap-2">
-<div class="w-8 h-8 rounded-full bg-surface-container-highest flex items-center justify-center text-outline">
-<span class="material-symbols-outlined text-[18px]">smart_toy</span>
-</div>
-<div>
-<div class="font-body-sm text-body-sm text-on-surface font-medium">Ready for First Orchestration</div>
-<div class="font-label-sm text-label-sm text-outline">No workflows scheduled or pending background execution</div>
-</div>
-<button class="mt-1 px-3 py-1.5 rounded-lg bg-primary text-on-primary font-body-sm text-body-sm font-medium hover:bg-primary-container transition-colors">
-            Start First Workflow
-          </button>
-</div>
-</div>
-</div>
-</div>
-<script>
-    // Stop agent visual interaction logic
-    document.getElementById('stop-agent-btn')?.addEventListener('click', () => {
-      const modal = document.getElementById('stop-modal-box');
-      if (modal) {
-        modal.classList.add('ring-2', 'ring-error');
-        modal.scrollIntoView({ behavior: 'smooth', block: 'center' });
-        setTimeout(() => modal.classList.remove('ring-2', 'ring-error'), 1800);
+</section>
+<div id="agent-feedback" class="font-label-sm text-label-sm px-space-md py-1.5 rounded-lg bg-surface-container text-on-surface-variant" hidden></div>
+<section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3" id="agent-kpi-grid"></section>
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start" id="agent-layout">
+<div class="lg:col-span-8 flex flex-col gap-6" id="agent-main"></div>
+<div class="lg:col-span-4 flex flex-col gap-6" id="agent-sidebar"></div>
+</div>
+</div></main></div><script src="/static/api.js"></script><script src="/static/app.js"></script><script id="agent-monitor-integration">
+(function () {
+  "use strict";
+
+  window.initAgentMonitor = function () {};
+
+  const api = window.ScholarFlowAPI;
+  const byId = (id) => document.getElementById(id);
+
+  const state = {
+    status: null,
+    loading: false,
+    loadError: null,
+    busyAction: null,
+    feedback: null,
+    requestId: 0,
+  };
+
+  const STATUS_LABELS = {
+    IDLE: "Idle",
+    RUNNING: "Running",
+    COMPLETED: "Completed",
+    STOPPED: "Stopped",
+    FAILED: "Failed",
+    LIMIT_REACHED: "Limit Reached",
+  };
+
+  function make(tag, className, text) {
+    const el = document.createElement(tag);
+    if (className) el.className = className;
+    if (text !== undefined && text !== null) el.textContent = text;
+    return el;
+  }
+
+  function setFeedback(message, kind) {
+    const el = byId("agent-feedback");
+    if (!el) return;
+    el.textContent = message || "";
+    el.className = "font-label-sm text-label-sm px-space-md py-1.5 rounded-lg " +
+      (kind === "error" ? "bg-error/15 text-error" : kind === "success" ? "bg-secondary/15 text-secondary" : "bg-surface-container text-on-surface-variant");
+    el.hidden = !message;
+  }
+
+  function renderStatusBadge() {
+    const text = byId("agent-status-text");
+    const step = byId("agent-status-step");
+    const badge = byId("agent-status-badge");
+    if (!text || !step) return;
+    if (state.loading && !state.status) {
+      text.textContent = "Loading";
+      step.textContent = "Fetching status...";
+      return;
+    }
+    if (state.loadError) {
+      text.textContent = "Unavailable";
+      step.textContent = "Status error";
+      if (badge) badge.className = "inline-flex items-center gap-2 px-2.5 py-1 rounded bg-error/15 border border-error/30 text-error font-label-sm text-label-sm";
+      return;
+    }
+    const status = state.status && state.status.status ? String(state.status.status) : "IDLE";
+    text.textContent = STATUS_LABELS[status] || status;
+    const currentStep = state.status && state.status.current_step ? String(state.status.current_step) : "Ready";
+    step.textContent = currentStep;
+    if (badge) {
+      const color = status === "RUNNING" ? "secondary" : status === "STOPPED" || status === "FAILED" ? "error" : "outline";
+      badge.className = `inline-flex items-center gap-2 px-2.5 py-1 rounded bg-surface-container border border-outline-variant/30 text-${color} font-label-sm text-label-sm`;
+    }
+  }
+
+  function renderKpis() {
+    const grid = byId("agent-kpi-grid");
+    if (!grid) return;
+    grid.textContent = "";
+    const m = (state.status && state.status.metrics) || {};
+    const cells = [
+      { label: "Engine Status", value: state.status && state.status.status ? (STATUS_LABELS[String(state.status.status)] || String(state.status.status)) : "—", note: state.status && state.status.current_step ? String(state.status.current_step) : "No active step", icon: "memory" },
+      { label: "Papers Fetched", value: typeof m.papers_fetched === "number" ? String(m.papers_fetched) : "—", note: "Reported by backend", icon: "download" },
+      { label: "Papers Saved", value: typeof m.papers_saved === "number" ? String(m.papers_saved) : "—", note: "Reported by backend", icon: "save" },
+      { label: "Analyses Completed", value: typeof m.analyses_completed === "number" ? String(m.analyses_completed) : "—", note: "Reported by backend", icon: "check_circle" },
+      { label: "Errors", value: Array.isArray(m.errors) ? String(m.errors.length) : "0", note: Array.isArray(m.errors) && m.errors.length ? m.errors.join("; ") : "No errors", icon: "shield" },
+    ];
+    for (const cell of cells) {
+      const card = make("div", "bg-surface-container-low rounded-xl p-3.5 border border-outline-variant/30 flex flex-col justify-between");
+      const top = make("div", "flex items-center justify-between text-outline");
+      top.appendChild(make("span", "font-label-sm text-label-sm uppercase tracking-wider", cell.label));
+      top.appendChild(make("span", "material-symbols-outlined text-[16px] text-tertiary", cell.icon));
+      card.appendChild(top);
+      const mid = make("div", "mt-2");
+      mid.appendChild(make("div", "font-headline-sm text-headline-sm font-semibold text-on-surface truncate", cell.value));
+      mid.appendChild(make("div", "font-label-sm text-label-sm text-on-surface-variant mt-1 truncate", cell.note));
+      card.appendChild(mid);
+      grid.appendChild(card);
+    }
+  }
+
+  function renderLogs(container) {
+    const logs = state.status && Array.isArray(state.status.logs) ? state.status.logs : [];
+    if (logs.length === 0) {
+      container.appendChild(make("div", "p-4 text-center font-body-sm text-body-sm text-outline", "No agent activity logs recorded yet."));
+      return;
+    }
+    const table = make("table", "w-full text-left font-body-sm text-body-sm");
+    const thead = make("thead", "bg-surface-container-lowest/60 text-outline font-label-sm text-label-sm uppercase tracking-wider");
+    const hrow = make("tr");
+    for (const h of ["Time", "Event", "Tool", "Message", "Status"]) {
+      const th = make("th", "py-2.5 px-4 font-normal", h);
+      hrow.appendChild(th);
+    }
+    thead.appendChild(hrow);
+    table.appendChild(thead);
+    const tbody = make("tbody", "divide-y divide-surface-container-highest/30 font-mono text-label-sm");
+    for (const log of logs) {
+      const tr = make("tr", "hover:bg-surface-container-high/40 transition-colors");
+      tr.appendChild(make("td", "py-3 px-4 text-outline", log.created_at ? String(log.created_at) : "—"));
+      tr.appendChild(make("td", "py-3 px-4 text-on-surface", log.event_type ? String(log.event_type) : "—"));
+      tr.appendChild(make("td", "py-3 px-4 text-tertiary", log.tool_name ? String(log.tool_name) : "—"));
+      tr.appendChild(make("td", "py-3 px-4 text-on-surface-variant break-words", log.message ? String(log.message) : "—"));
+      const statusCell = make("td", "py-3 px-4 text-right");
+      statusCell.appendChild(make("span", "inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-surface-container-high text-on-surface-variant", log.status ? String(log.status) : "unknown"));
+      tr.appendChild(statusCell);
+      tbody.appendChild(tr);
+    }
+    table.appendChild(tbody);
+    const wrap = make("div", "overflow-x-auto");
+    wrap.appendChild(table);
+    container.appendChild(wrap);
+  }
+
+  function renderMain() {
+    const main = byId("agent-main");
+    if (!main) return;
+    main.textContent = "";
+    if (state.loadError) {
+      const box = make("div", "bg-surface-container-low rounded-xl p-4 border border-outline-variant/30 flex flex-col items-center gap-3 py-8");
+      box.appendChild(make("p", "font-body-sm text-body-sm text-error", `Unable to load agent status: ${state.loadError.message}`));
+      const retry = make("button", "px-3 py-1.5 rounded-lg bg-surface-container-high text-primary font-label-sm text-label-sm font-medium", "Retry");
+      retry.type = "button";
+      retry.addEventListener("click", () => loadStatus());
+      box.appendChild(retry);
+      main.appendChild(box);
+      return;
+    }
+    if (state.loading && !state.status) {
+      main.appendChild(make("div", "bg-surface-container-low rounded-xl p-4 border border-outline-variant/30 py-8 text-center font-body-sm text-body-sm text-on-surface-variant", "Loading agent status..."));
+      return;
+    }
+
+    const logsCard = make("div", "bg-surface-container-low rounded-xl border border-outline-variant/30 flex flex-col");
+    const header = make("div", "p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-surface-container-highest/60");
+    const left = make("div", "flex items-center gap-3");
+    left.appendChild(make("span", "material-symbols-outlined text-[18px] text-tertiary", "terminal"));
+    left.appendChild(make("div", "", "Tool Execution Log"));
+    header.appendChild(left);
+    header.appendChild(make("span", "font-label-sm text-label-sm text-outline", "Recent agent activity (max 50)"));
+    logsCard.appendChild(header);
+    renderLogs(logsCard);
+    main.appendChild(logsCard);
+  }
+
+  function renderSidebar() {
+    const side = byId("agent-sidebar");
+    if (!side) return;
+    side.textContent = "";
+    const info = make("div", "bg-surface-container-low rounded-xl p-4 border border-outline-variant/30 flex flex-col gap-3");
+    info.appendChild(make("h3", "font-headline-sm text-headline-sm font-semibold text-on-surface", "Runtime Controls"));
+    info.appendChild(make("p", "font-body-sm text-body-sm text-on-surface-variant", "Discovery, Analysis, and Weekly Brief workflows are available. Pause, resume, live streaming, configuration editing, and scheduling are not exposed by the current API."));
+    const stopBtn = make("button", "w-full py-2 px-3 rounded-lg bg-error-container text-on-error font-body-sm text-body-sm font-semibold text-center", "Stop Agent (requires confirmation)");
+    stopBtn.type = "button";
+    stopBtn.disabled = !!state.busyAction;
+    stopBtn.addEventListener("click", () => stopAgent());
+    info.appendChild(stopBtn);
+    const resetBtn = make("button", "w-full py-2 px-3 rounded-lg bg-surface-container-high text-on-surface font-body-sm text-body-sm text-center", "Reset Stop (requires confirmation)");
+    resetBtn.type = "button";
+    resetBtn.disabled = !!state.busyAction;
+    resetBtn.addEventListener("click", () => resetAgent());
+    info.appendChild(resetBtn);
+    side.appendChild(info);
+
+    const note = make("div", "bg-surface-container-low rounded-xl p-4 border border-outline-variant/30 flex flex-col gap-2");
+    note.appendChild(make("h3", "font-headline-sm text-headline-sm font-semibold text-on-surface", "About this data"));
+    note.appendChild(make("p", "font-body-sm text-body-sm text-on-surface-variant", "Status, metrics, and logs are rendered verbatim from the backend. No uptime, throughput, or activity statistics are fabricated."));
+    side.appendChild(note);
+  }
+
+  function setBusy(action) {
+    state.busyAction = action;
+    for (const id of ["run-discovery-btn", "run-analysis-btn", "run-brief-btn", "stop-agent-btn", "reset-agent-btn"]) {
+      const btn = byId(id);
+      if (btn) btn.disabled = !!action;
+    }
+    renderSidebar();
+  }
+
+  async function loadStatus() {
+    const requestId = ++state.requestId;
+    state.loading = true;
+    state.loadError = null;
+    renderStatusBadge();
+    renderMain();
+    if (!api) {
+      state.loading = false;
+      state.loadError = { message: "API client unavailable." };
+      renderStatusBadge();
+      renderMain();
+      return;
+    }
+    try {
+      const data = await api.getAgentStatus();
+      if (requestId !== state.requestId) return;
+      state.status = data || null;
+      state.loading = false;
+      renderStatusBadge();
+      renderKpis();
+      renderMain();
+      renderSidebar();
+    } catch (error) {
+      if (requestId !== state.requestId) return;
+      state.loading = false;
+      state.loadError = { message: error && error.message ? error.message : "Request failed." };
+      renderStatusBadge();
+      renderMain();
+    }
+  }
+
+  function validateDiscovery(payload) {
+    if (!payload || typeof payload !== "object") return { ok: false, message: "Discovery input is required." };
+    const topic = payload.topic === undefined ? "Autonomous AI Agents" : payload.topic;
+    if (typeof topic !== "string" || topic.length > 500) return { ok: false, message: "topic must be a string of at most 500 characters." };
+    const maxPapers = payload.max_papers === undefined ? 5 : payload.max_papers;
+    if (!Number.isInteger(maxPapers) || maxPapers < 1 || maxPapers > 10) return { ok: false, message: "max_papers must be an integer between 1 and 10." };
+    const categories = payload.categories;
+    if (categories !== undefined) {
+      if (!Array.isArray(categories) || categories.length > 10 || categories.some((c) => typeof c !== "string" || c.length > 50)) {
+        return { ok: false, message: "categories must be an array of at most 10 strings (max 50 chars each)." };
       }
-    });
-  </script>
-</div></main></div><script src="/static/app.js"></script></body></html>
+    }
+    return { ok: true, payload: { topic, max_papers: maxPapers, ...(categories !== undefined ? { categories } : {}) } };
+  }
+
+  function validateAnalysis(payload) {
+    if (!payload || typeof payload !== "object") return { ok: true, payload: { max_papers: 5 } };
+    const maxPapers = payload.max_papers === undefined ? 5 : payload.max_papers;
+    if (!Number.isInteger(maxPapers) || maxPapers < 1 || maxPapers > 10) return { ok: false, message: "max_papers must be an integer between 1 and 10." };
+    const paperId = payload.paper_id;
+    if (paperId !== undefined && paperId !== null && (!Number.isInteger(paperId) || paperId < 1)) {
+      return { ok: false, message: "paper_id must be a positive integer when provided." };
+    }
+    return { ok: true, payload: { max_papers: maxPapers, ...(paperId !== undefined && paperId !== null ? { paper_id: paperId } : {}) } };
+  }
+
+  async function runWorkflow(kind, payload, validator, apiMethod) {
+    if (state.busyAction) return { ok: false, duplicate: true };
+    const validation = validator(payload);
+    if (!validation.ok) {
+      setFeedback(`Unable to run ${kind}: ${validation.message}`, "error");
+      return { ok: false };
+    }
+    setBusy(kind);
+    setFeedback(`Running ${kind}...`, "info");
+    try {
+      const result = await apiMethod(validation.payload);
+      const status = result && result.status ? String(result.status) : "UNKNOWN";
+      if (status === "ERROR" || status === "FAILED") {
+        throw new Error(result && Array.isArray(result.errors) && result.errors.length ? result.errors.join("; ") : `${kind} returned status ${status}`);
+      }
+      setFeedback(`${kind} completed (status: ${status}).`, "success");
+      await loadStatus();
+      return { ok: true, result };
+    } catch (error) {
+      setFeedback(`Unable to run ${kind}: ${error && error.message ? error.message : "Request failed."}`, "error");
+      return { ok: false };
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  function runDiscovery(payload) {
+    return runWorkflow("Discovery", payload, validateDiscovery, (p) => api.runDiscovery(p));
+  }
+
+  function runAnalysis(payload) {
+    return runWorkflow("Analysis", payload, validateAnalysis, (p) => api.runAnalysis(p));
+  }
+
+  function runBrief() {
+    return runWorkflow("Weekly Brief", {}, () => ({ ok: true, payload: {} }), () => api.runWeeklyBrief());
+  }
+
+  async function stopAgent() {
+    if (state.busyAction) return { ok: false, duplicate: true };
+    const reason = typeof state.stopReason === "string" && state.stopReason ? state.stopReason : "Emergency STOP triggered from Agent Monitor UI";
+    setBusy("stop");
+    setFeedback("Stopping agent...", "info");
+    try {
+      const result = await api.stopAgent(reason);
+      const status = result && result.status ? String(result.status) : "UNKNOWN";
+      setFeedback(`Stop requested (status: ${status}).`, "success");
+      await loadStatus();
+      return { ok: true, result };
+    } catch (error) {
+      setFeedback(`Unable to stop agent: ${error && error.message ? error.message : "Request failed."}`, "error");
+      return { ok: false };
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function resetAgent() {
+    if (state.busyAction) return { ok: false, duplicate: true };
+    setBusy("reset");
+    setFeedback("Resetting stop state...", "info");
+    try {
+      const result = await api.resetAgent(true);
+      const status = result && result.status ? String(result.status) : "UNKNOWN";
+      if (status !== "RECOVERED") {
+        throw new Error(`reset returned status ${status}`);
+      }
+      setFeedback(`Agent stop state reset (status: ${status}).`, "success");
+      await loadStatus();
+      return { ok: true, result };
+    } catch (error) {
+      setFeedback(`Unable to reset agent: ${error && error.message ? error.message : "Request failed."}`, "error");
+      return { ok: false };
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  function setupStaticControls() {
+    const discovery = byId("run-discovery-btn");
+    if (discovery) discovery.addEventListener("click", () => runDiscovery({}));
+    const analysis = byId("run-analysis-btn");
+    if (analysis) analysis.addEventListener("click", () => runAnalysis({}));
+    const brief = byId("run-brief-btn");
+    if (brief) brief.addEventListener("click", () => runBrief());
+    const stop = byId("stop-agent-btn");
+    if (stop) stop.addEventListener("click", () => stopAgent());
+    const reset = byId("reset-agent-btn");
+    if (reset) reset.addEventListener("click", () => resetAgent());
+  }
+
+  function init() {
+    if (!byId("agent-main")) return;
+    setupStaticControls();
+    renderKpis();
+    renderSidebar();
+    loadStatus();
+  }
+
+  window.ScholarFlowAgentMonitor = {
+    init,
+    setupStaticControls,
+    loadStatus,
+    renderMain,
+    renderStatusBadge,
+    renderKpis,
+    runDiscovery,
+    runAnalysis,
+    runBrief,
+    stopAgent,
+    resetAgent,
+    validateDiscovery,
+    validateAnalysis,
+    state,
+  };
+
+  setupStaticControls();
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", init);
+  } else {
+    init();
+  }
+})();
+</script></body></html>
