@@ -309,3 +309,98 @@ test("updatePaperStatus encodes paper ID safely in URL", async () => {
   assert.equal(calls[0].url, "/api/papers/42%2F7/status");
   assert.deepEqual(JSON.parse(calls[0].options.body), { status: "archived" });
 });
+
+afterEach(() => {
+  api.clearAuthToken();
+});
+
+test("no token produces no Authorization header", async () => {
+  const calls = installFetch(() => jsonResponse({ total_papers: 0 }));
+  api.clearAuthToken();
+
+  await api.getStats();
+
+  assert.equal(calls[0].options.headers.Authorization, undefined);
+});
+
+test("valid token produces a Bearer Authorization header on GET", async () => {
+  const calls = installFetch(() => jsonResponse({ total_papers: 0 }));
+  api.setAuthToken("secret-key");
+
+  await api.getStats();
+
+  assert.equal(calls[0].options.headers.Authorization, "Bearer secret-key");
+});
+
+test("token is injected on POST requests too", async () => {
+  const calls = installFetch(() => jsonResponse({ success: true }));
+  api.setAuthToken("secret-key");
+
+  await api.setPaperFavorite(1, true);
+
+  assert.equal(calls[0].options.headers.Authorization, "Bearer secret-key");
+  assert.equal(calls[0].options.method, "POST");
+});
+
+test("clearing the token removes the Authorization header", async () => {
+  const calls = installFetch(() => jsonResponse({ total_papers: 0 }));
+  api.setAuthToken("secret-key");
+  api.clearAuthToken();
+
+  await api.getStats();
+
+  assert.equal(calls[0].options.headers.Authorization, undefined);
+});
+
+test("401 produces an unauthorized ApiError and emits the event", async () => {
+  installFetch(() => jsonResponse({ error: "Authentication required.", code: "unauthorized" }, 401));
+  let events = 0;
+  const off = api.events.on("auth:unauthorized", () => { events += 1; });
+  api.setAuthToken("bad");
+
+  await assert.rejects(() => api.getStats(), (err) => {
+    assert.equal(err.status, 401);
+    assert.equal(err.code, "unauthorized");
+    return true;
+  });
+  assert.equal(events, 1);
+  off();
+});
+
+test("candidate validation suppresses the global unauthorized event", async () => {
+  installFetch(() => jsonResponse({ error: "Authentication required.", code: "unauthorized" }, 401));
+  let events = 0;
+  const off = api.events.on("auth:unauthorized", () => { events += 1; });
+
+  const ok = await api.validateToken("bad");
+
+  assert.equal(ok, false);
+  assert.equal(events, 0);
+  off();
+});
+
+test("validateToken resolves true for an accepted candidate", async () => {
+  installFetch(() => jsonResponse({ total_papers: 1 }));
+
+  const ok = await api.validateToken("good");
+
+  assert.equal(ok, true);
+});
+
+test("token never appears in URL, body, or error output", async () => {
+  const calls = installFetch(() => jsonResponse({ error: "Authentication required.", code: "unauthorized" }, 401));
+  api.setAuthToken("super-secret-token");
+
+  let error;
+  try {
+    await api.getStats();
+  } catch (e) {
+    error = e;
+  }
+
+  assert.ok(error);
+  assert.equal(calls[0].url.indexOf("super-secret-token"), -1);
+  assert.equal(String(calls[0].options.body).indexOf("super-secret-token"), -1);
+  assert.equal(JSON.stringify(error).indexOf("super-secret-token"), -1);
+  assert.equal(String(error.message).indexOf("super-secret-token"), -1);
+});

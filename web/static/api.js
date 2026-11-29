@@ -90,6 +90,20 @@
     });
   }
 
+  let authToken = null;
+
+  function setAuthToken(token) {
+    authToken = typeof token === "string" && token ? token : null;
+  }
+
+  function clearAuthToken() {
+    authToken = null;
+  }
+
+  function getAuthToken() {
+    return authToken;
+  }
+
   async function request(path, options = {}) {
     const method = String(options.method || "GET").toUpperCase();
     const timeout = options.timeout === undefined ? DEFAULT_TIMEOUT_MS : options.timeout;
@@ -97,6 +111,8 @@
     const fetchImpl = getFetch();
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), timeout);
+    const token = options.token !== undefined ? options.token : authToken;
+    const suppressUnauthorized = options.suppressUnauthorized === true;
 
     try {
       const requestOptions = {
@@ -104,6 +120,10 @@
         headers: { Accept: "application/json" },
         signal: controller.signal,
       };
+
+      if (typeof token === "string" && token) {
+        requestOptions.headers["Authorization"] = `Bearer ${token}`;
+      }
 
       if (options.body !== undefined) {
         requestOptions.headers["Content-Type"] = "application/json";
@@ -114,6 +134,9 @@
       const parsed = await parseResponse(response);
 
       if (!response.ok) {
+        if (response.status === 401 && !suppressUnauthorized) {
+          events.emit("auth:unauthorized", {});
+        }
         throw errorFromResponse(response, parsed);
       }
       if (parsed.parseError) {
@@ -165,6 +188,24 @@
     ApiError,
     request,
     events,
+    setAuthToken,
+    clearAuthToken,
+    getAuthToken,
+
+    /**
+     * Validate a candidate token without mutating global auth state and
+     * without triggering the global unauthorized handler.
+     * Resolves to true when the token is accepted, false otherwise.
+     */
+    async validateToken(candidate) {
+      if (typeof candidate !== "string" || !candidate) return false;
+      try {
+        await request("/api/stats", { token: candidate, suppressUnauthorized: true });
+        return true;
+      } catch {
+        return false;
+      }
+    },
 
     /** GET /api/stats */
     getStats() {

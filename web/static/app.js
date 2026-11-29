@@ -180,3 +180,233 @@ async function initWeeklyBrief() {
 async function initAgentMonitor() {
   // Intentionally no-op: handled by web/agent_monitor.html integration script.
 }
+
+// -------------------------------------------------------------
+// 8. FRONTEND AUTHENTICATION CONTROLLER
+// -------------------------------------------------------------
+(function () {
+  "use strict";
+
+  var AUTH_STORAGE_KEY = "scholarflow.apiKey";
+  var memoryToken = null;
+  var storageAvailable = true;
+  var unauthorizedBound = false;
+  var modalOpen = false;
+
+  function getApi() {
+    return (typeof window !== "undefined" && window.ScholarFlowAPI) || null;
+  }
+
+  function readStoredToken() {
+    try {
+      if (typeof sessionStorage === "undefined") {
+        storageAvailable = false;
+        return memoryToken;
+      }
+      return sessionStorage.getItem(AUTH_STORAGE_KEY) || memoryToken;
+    } catch (e) {
+      storageAvailable = false;
+      return memoryToken;
+    }
+  }
+
+  function writeStoredToken(token) {
+    memoryToken = token;
+    try {
+      if (typeof sessionStorage === "undefined") {
+        storageAvailable = false;
+        return;
+      }
+      sessionStorage.setItem(AUTH_STORAGE_KEY, token);
+    } catch (e) {
+      storageAvailable = false;
+    }
+  }
+
+  function removeStoredToken() {
+    memoryToken = null;
+    try {
+      if (typeof sessionStorage === "undefined") return;
+      sessionStorage.removeItem(AUTH_STORAGE_KEY);
+    } catch (e) {
+      storageAvailable = false;
+    }
+  }
+
+  function ensureModal() {
+    if (typeof document === "undefined" || !document.body) return null;
+    var existing = document.getElementById("sf-auth-modal");
+    if (existing) return existing;
+
+    var overlay = document.createElement("div");
+    overlay.id = "sf-auth-modal";
+    overlay.setAttribute("role", "dialog");
+    overlay.setAttribute("aria-modal", "true");
+    overlay.setAttribute("aria-labelledby", "sf-auth-title");
+    overlay.className = "fixed inset-0 z-50 flex items-center justify-center bg-black/60";
+
+    var panel = document.createElement("div");
+    panel.className = "bg-surface-container rounded-xl p-space-lg shadow-xl flex flex-col gap-space-md w-80 max-w-full";
+
+    var title = document.createElement("h2");
+    title.id = "sf-auth-title";
+    title.className = "font-headline-sm text-headline-sm text-on-surface font-semibold";
+    title.textContent = "ScholarFlow API Key";
+    panel.appendChild(title);
+
+    var hint = document.createElement("p");
+    hint.className = "font-body-sm text-body-sm text-on-surface-variant";
+    hint.textContent = "Enter your API key to continue.";
+    panel.appendChild(hint);
+
+    var input = document.createElement("input");
+    input.id = "sf-auth-input";
+    input.type = "password";
+    input.setAttribute("aria-label", "API key");
+    input.className = "bg-surface-container-lowest text-on-surface text-body-sm font-body-sm p-2 rounded-lg focus:outline-none focus:bg-surface-container";
+    panel.appendChild(input);
+
+    var error = document.createElement("p");
+    error.id = "sf-auth-error";
+    error.setAttribute("role", "alert");
+    error.className = "font-body-sm text-body-sm text-error";
+    error.hidden = true;
+    panel.appendChild(error);
+
+    var button = document.createElement("button");
+    button.id = "sf-auth-submit";
+    button.type = "button";
+    button.className = "px-space-md py-2 rounded-lg bg-primary-container text-on-primary-container font-body-sm text-body-sm font-medium";
+    button.textContent = "Continue";
+    panel.appendChild(button);
+
+    overlay.appendChild(panel);
+    document.body.appendChild(overlay);
+
+    input.addEventListener("keydown", function (e) {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        submitLogin(input.value);
+      }
+    });
+    button.addEventListener("click", function () {
+      submitLogin(input.value);
+    });
+
+    return overlay;
+  }
+
+  function showError(message) {
+    if (typeof document === "undefined") return;
+    var error = document.getElementById("sf-auth-error");
+    if (!error) return;
+    error.textContent = message;
+    error.hidden = !message;
+  }
+
+  function setSubmitting(state) {
+    if (typeof document === "undefined") return;
+    var button = document.getElementById("sf-auth-submit");
+    if (!button) return;
+    button.disabled = !!state;
+    button.textContent = state ? "Validating..." : "Continue";
+  }
+
+  async function submitLogin(rawToken) {
+    var api = getApi();
+    ensureModal();
+    var token = typeof rawToken === "string" ? rawToken.trim() : "";
+    if (!token) {
+      showError("Enter an API key.");
+      return;
+    }
+    if (!api || typeof api.validateToken !== "function") {
+      showError("Authentication is unavailable.");
+      return;
+    }
+    showError("");
+    setSubmitting(true);
+    var ok = false;
+    try {
+      ok = await api.validateToken(token);
+    } catch (e) {
+      ok = false;
+    }
+    setSubmitting(false);
+    if (ok) {
+      writeStoredToken(token);
+      api.setAuthToken(token);
+      if (typeof window !== "undefined" && window.location) window.location.reload();
+    } else {
+      showError("Invalid API key.");
+    }
+  }
+
+  function showLoginModal() {
+    if (modalOpen) return;
+    var overlay = ensureModal();
+    if (!overlay) return;
+    modalOpen = true;
+    var input = typeof document !== "undefined" ? document.getElementById("sf-auth-input") : null;
+    if (input && typeof input.focus === "function") input.focus();
+  }
+
+  function handleUnauthorized() {
+    var api = getApi();
+    removeStoredToken();
+    if (api && typeof api.clearAuthToken === "function") api.clearAuthToken();
+    showLoginModal();
+  }
+
+  function logout() {
+    var api = getApi();
+    removeStoredToken();
+    if (api && typeof api.clearAuthToken === "function") api.clearAuthToken();
+    if (typeof window !== "undefined" && window.location) window.location.reload();
+  }
+
+  function injectLogoutControl() {
+    if (typeof document === "undefined" || !document.body) return;
+    if (document.getElementById("sf-logout-btn")) return;
+    var header = document.querySelector("header");
+    if (!header || typeof header.appendChild !== "function") return;
+    var btn = document.createElement("button");
+    btn.id = "sf-logout-btn";
+    btn.type = "button";
+    btn.className = "font-label-sm text-label-sm text-outline hover:text-on-surface px-space-xs py-0.5 rounded bg-surface-container";
+    btn.textContent = "Lock";
+    btn.addEventListener("click", logout);
+    header.appendChild(btn);
+  }
+
+  function initAuth() {
+    var api = getApi();
+    var token = readStoredToken();
+    if (token && api && typeof api.setAuthToken === "function") {
+      api.setAuthToken(token);
+    }
+    if (api && api.events && typeof api.events.on === "function" && !unauthorizedBound) {
+      unauthorizedBound = true;
+      api.events.on("auth:unauthorized", handleUnauthorized);
+    }
+    injectLogoutControl();
+    if (!storageAvailable && typeof showToast === "function") {
+      showToast("Session storage unavailable; authentication will not persist.", "info");
+    }
+  }
+
+  if (typeof window !== "undefined") {
+    window.ScholarFlowAuth = {
+      init: initAuth,
+      login: submitLogin,
+      logout: logout,
+      handleUnauthorized: handleUnauthorized,
+      showLoginModal: showLoginModal,
+      isStorageAvailable: function () { return storageAvailable; },
+    };
+  }
+
+  if (typeof document !== "undefined" && document.addEventListener) {
+    document.addEventListener("DOMContentLoaded", initAuth);
+  }
+})();
