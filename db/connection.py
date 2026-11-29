@@ -36,6 +36,9 @@ def create_connection(db_path: Optional[str] = None) -> sqlite3.Connection:
     # Enable WAL mode for concurrent reads/writes and enforce foreign key constraints
     conn.execute("PRAGMA foreign_keys = ON;")
     conn.execute("PRAGMA journal_mode = WAL;")
+    # Explicit busy timeout (10s) so concurrent writers wait rather than fail
+    # immediately with "database is locked".
+    conn.execute("PRAGMA busy_timeout = 10000;")
     conn.row_factory = sqlite3.Row
     return conn
 
