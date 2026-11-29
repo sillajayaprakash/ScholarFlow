@@ -128,7 +128,9 @@
     const grid = byId("agent-kpi-grid");
     if (!grid) return;
     grid.textContent = "";
-    grid.setAttribute("data-ready", "true");
+    if (!state.loading || state.status || state.loadError) {
+      grid.setAttribute("data-ready", "true");
+    }
     const m = (state.status && state.status.metrics) || {};
     const cells = [
       { label: "Engine Status", value: state.status && state.status.status ? (STATUS_LABELS[String(state.status.status)] || String(state.status.status)) : "—", note: state.status && state.status.current_step ? String(state.status.current_step) : "No active step", icon: "memory" },
@@ -405,9 +407,16 @@
 
   function init() {
     if (!byId("agent-main")) return;
+    state.status = null;
+    state.loadError = null;
+    for (const id of ["agent-kpi-grid", "agent-main", "agent-sidebar"]) {
+      const el = byId(id);
+      if (el) {
+        el.textContent = "";
+        el.removeAttribute("data-ready");
+      }
+    }
     setupStaticControls();
-    renderKpis();
-    renderSidebar();
     loadStatus();
   }
 

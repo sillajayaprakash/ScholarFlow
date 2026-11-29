@@ -75,6 +75,10 @@ class FakeElement {
     this.attributes[name] = String(value);
   }
 
+  removeAttribute(name) {
+    delete this.attributes[name];
+  }
+
   getAttribute(name) {
     return this.attributes[name];
   }
@@ -486,4 +490,44 @@ test("agent monitor does not subscribe to paper, plan, or brief events", async (
 
   assert.equal(statusCalls, initial);
   assert.deepEqual(Object.keys(listeners), []);
+});
+
+test("init keeps KPI grid hidden while the initial status request is pending", async () => {
+  let resolveStatus;
+  const pending = new Promise((resolve) => {
+    resolveStatus = resolve;
+  });
+  const h = setup(apiMock({ getAgentStatus: () => pending }));
+
+  h.window.ScholarFlowAgentMonitor.init();
+
+  assert.notEqual(h.element("agent-kpi-grid").getAttribute("data-ready"), "true");
+  assert.doesNotMatch(h.element("agent-kpi-grid").textContent, /Papers Fetched/);
+
+  resolveStatus(status());
+  await new Promise((resolve) => setTimeout(resolve, 0));
+
+  assert.equal(h.element("agent-kpi-grid").getAttribute("data-ready"), "true");
+  assert.match(h.element("agent-kpi-grid").textContent, /Papers Fetched/);
+});
+
+test("re-entry does not flash stale metrics before the new request resolves", async () => {
+  const api = apiMock({ getAgentStatus: async () => status() });
+  const h = setup(api);
+  await h.window.ScholarFlowAgentMonitor.loadStatus();
+  assert.equal(h.element("agent-kpi-grid").getAttribute("data-ready"), "true");
+  assert.match(h.element("agent-kpi-grid").textContent, /4/);
+
+  let resolveStatus;
+  api.getAgentStatus = () => new Promise((resolve) => {
+    resolveStatus = resolve;
+  });
+  h.window.ScholarFlowAgentMonitor.init();
+
+  assert.notEqual(h.element("agent-kpi-grid").getAttribute("data-ready"), "true");
+  assert.doesNotMatch(h.element("agent-kpi-grid").textContent, /Papers Fetched/);
+
+  resolveStatus(status());
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  assert.equal(h.element("agent-kpi-grid").getAttribute("data-ready"), "true");
 });
