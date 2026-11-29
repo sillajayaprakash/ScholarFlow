@@ -346,11 +346,24 @@ def create_reading_plan(
 
 def list_reading_plans(
     status: Optional[str] = None,
+    limit: int = 200,
     db_path: Optional[str] = None,
 ) -> List[Dict[str, Any]]:
-    """Retrieve reading plans joined with paper metadata for UI rendering."""
+    """Retrieve reading plans joined with paper metadata for UI rendering.
+
+    The result set is hard-capped at ``limit`` rows (default 200). Invalid or
+    excessive limits are clamped to the 200-record maximum so the cap cannot be
+    bypassed.
+    """
+    try:
+        effective_limit = int(limit)
+    except (TypeError, ValueError):
+        effective_limit = 200
+    if effective_limit < 1:
+        effective_limit = 200
+    effective_limit = min(effective_limit, 200)
     sql = """
-    SELECT 
+    SELECT
         rp.id AS plan_id,
         rp.paper_id,
         rp.scheduled_date,
@@ -374,7 +387,8 @@ def list_reading_plans(
         sql += " AND rp.status = ?"
         params.append(status)
 
-    sql += " ORDER BY rp.scheduled_date ASC;"
+    sql += " ORDER BY rp.scheduled_date ASC LIMIT ?;"
+    params.append(effective_limit)
 
     with get_db_context(db_path) as conn:
         cursor = conn.execute(sql, tuple(params))

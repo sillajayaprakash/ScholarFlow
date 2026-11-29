@@ -4,11 +4,15 @@ Serves the exact Google Stitch research dashboard HTML/Tailwind screens
 and provides a REST API powering all 7 screens connected to SQLite and the Autonomous Orchestrator.
 """
 
+import hmac
 import json
 import os
 import sys
+import threading
+import time
 import traceback
 import urllib.parse
+from collections import deque
 from datetime import datetime
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from typing import Any, Dict, Optional
@@ -41,10 +45,119 @@ WEB_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), "web"))
 DEFAULT_HOST = "127.0.0.1"
 DEFAULT_PORT = 8080
 MAX_JSON_BODY_BYTES = 64 * 1024
+DEFAULT_READING_PLANS_LIMIT = 200
+
+# Socket/request timeout for accepted client connections (seconds). This bounds
+# how long a slow or idle client may hold a connection open. It does NOT limit
+# Gemini or research workflow execution time, which is governed separately.
+SOCKET_TIMEOUT_SECONDS = 30
+
+# Maximum number of concurrently active request handler threads. Excess
+# connections are rejected promptly (503) instead of spawning unbounded threads.
+MAX_CONCURRENT_HANDLERS = 32
+# How long an incoming connection may wait for a free handler slot before being
+# rejected. Kept short to avoid indefinite blocking and deadlocks.
+CONCURRENCY_WAIT_SECONDS = 0.5
+# Bounds on draining inbound bytes when rejecting an overloaded connection, so a
+# continuously transmitting client cannot block the accept loop indefinitely.
+MAX_DRAIN_BYTES = 64 * 1024
+DRAIN_DEADLINE_SECONDS = 0.25
+
+# ---------------------------------------------------------------------------
+# Rate limiting (in-memory, single-process)
+#
+# Protects expensive workflow endpoints from repeated/accidental triggering.
+# Limits are per client IP, use a monotonic clock, and are thread-safe.
+# State is in-memory only: it resets when the server restarts and is NOT
+# shared across multiple processes. Client identity is the socket peer IP
+# (self.client_address); arbitrary proxy headers such as X-Forwarded-For are
+# never trusted. No API keys, tokens, or request bodies are stored.
+# ---------------------------------------------------------------------------
+RATE_LIMITED_PATHS = frozenset(
+    {"/api/workflows/discovery", "/api/workflows/analysis", "/api/workflows/brief"}
+)
+RATE_LIMIT_MAX_REQUESTS = 5
+RATE_LIMIT_WINDOW_SECONDS = 60.0
+RATE_LIMIT_MAX_TRACKED_IPS = 10000
+
+
+class RateLimiter:
+    """Thread-safe fixed-window-per-IP limiter backed by monotonic time."""
+
+    def __init__(self, max_requests, window_seconds, clock=time.monotonic):
+        self.max_requests = max_requests
+        self.window_seconds = window_seconds
+        self._clock = clock
+        self._lock = threading.Lock()
+        self._hits: Dict[str, deque] = {}
+
+    def allow(self, key: str):
+        """Return (allowed, retry_after_seconds). Records only the client key."""
+        now = self._clock()
+        with self._lock:
+            bucket = self._hits.get(key)
+            if bucket is None:
+                bucket = deque()
+                self._hits[key] = bucket
+            cutoff = now - self.window_seconds
+            while bucket and bucket[0] <= cutoff:
+                bucket.popleft()
+            if len(bucket) >= self.max_requests:
+                retry_after = max(1, int(self.window_seconds - (now - bucket[0])))
+                return False, retry_after
+            bucket.append(now)
+            if len(self._hits) > RATE_LIMIT_MAX_TRACKED_IPS:
+                for stale in [k for k, v in self._hits.items() if not v]:
+                    del self._hits[stale]
+            return True, 0
+
+
+GLOBAL_RATE_LIMITER = RateLimiter(RATE_LIMIT_MAX_REQUESTS, RATE_LIMIT_WINDOW_SECONDS)
+
+# ---------------------------------------------------------------------------
+# HTTP security headers (applied centrally to every response)
+# ---------------------------------------------------------------------------
+SECURITY_HEADERS = {
+    "X-Content-Type-Options": "nosniff",
+    "X-Frame-Options": "DENY",
+    "Referrer-Policy": "no-referrer",
+    "Permissions-Policy": "geolocation=(), microphone=(), camera=()",
+}
+CSP_REPORT_ONLY = (
+    "default-src 'self'; "
+    "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.tailwindcss.com; "
+    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
+    "font-src 'self' https://fonts.gstatic.com; "
+    "img-src 'self' data:; "
+    "connect-src 'self'; "
+    "frame-ancestors 'none'; "
+    "base-uri 'self'; "
+    "form-action 'self'"
+)
 
 PAPER_STATUSES = frozenset({"unread", "reading", "analyzed", "archived", "quarantined"})
 PLAN_PRIORITIES = frozenset({"low", "medium", "high"})
 PLAN_STATUSES = frozenset({"pending", "in_progress", "completed"})
+
+# Authentication configuration
+# SCHOLARFLOW_AUTH_MODE: "development" | "required" | unset
+#   - "required": SCHOLARFLOW_API_KEY must be set; all /api/* routes require auth.
+#   - "development": auth bypassed on loopback only; refuses non-loopback startup.
+#   - unset: behaves like development on loopback; refuses non-loopback startup.
+#   - any other value: startup is refused (never treated as development).
+# SCHOLARFLOW_API_KEY: shared secret for required mode (never logged).
+AUTH_MODES = frozenset({"development", "required"})
+
+
+def _read_auth_config():
+    """Read and normalize authentication settings from the environment."""
+    mode = (os.getenv("SCHOLARFLOW_AUTH_MODE") or "").strip().lower() or None
+    key = (os.getenv("SCHOLARFLOW_API_KEY") or "").strip() or None
+    return mode, key
+
+
+AUTH_MODE, API_KEY = _read_auth_config()
+AUTH_ENABLED = AUTH_MODE == "required" and bool(API_KEY)
 
 
 class ApiValidationError(Exception):
@@ -79,11 +192,46 @@ def resolve_port(value: Optional[Any] = None) -> int:
     return DEFAULT_PORT
 
 
+def _is_loopback(host: str) -> bool:
+    """Return True if the host is a loopback address."""
+    return host in {"127.0.0.1", "localhost", "::1"}
+
+
 class ScholarFlowRequestHandler(SimpleHTTPRequestHandler):
     """HTTP Request Handler delivering Stitch screens and backend JSON APIs."""
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, directory=WEB_DIR, **kwargs)
+
+    def setup(self):
+        super().setup()
+        try:
+            self.connection.settimeout(SOCKET_TIMEOUT_SECONDS)
+        except OSError:
+            pass
+
+    def log_error(self, format, *args):
+        # Expected client timeouts/disconnects are not actionable; stay quiet.
+        if "timed out" in str(format).lower():
+            return
+        super().log_error(format, *args)
+
+    def _apply_security_headers(self):
+        if getattr(self, "_sf_headers_done", False):
+            return
+        self._sf_headers_done = True
+        for name, value in SECURITY_HEADERS.items():
+            self.send_header(name, value)
+        self.send_header("Content-Security-Policy-Report-Only", CSP_REPORT_ONLY)
+        path = urllib.parse.urlparse(self.path).path
+        if path == "/api" or path.startswith("/api/") or path == "/health":
+            self.send_header("Cache-Control", "no-store")
+        elif path == "/" or path.endswith(".html"):
+            self.send_header("Cache-Control", "no-cache")
+
+    def end_headers(self):
+        self._apply_security_headers()
+        super().end_headers()
 
     def _send_json_response(self, data: Any, status_code: int = 200):
         body = json.dumps(data, default=str).encode("utf-8")
@@ -111,6 +259,12 @@ class ScholarFlowRequestHandler(SimpleHTTPRequestHandler):
     @staticmethod
     def _log_exception():
         traceback.print_exc()
+
+    @staticmethod
+    def _is_disconnect(error: BaseException) -> bool:
+        return isinstance(
+            error, (BrokenPipeError, ConnectionResetError, ConnectionAbortedError, TimeoutError)
+        )
 
     @staticmethod
     def _require_int(
@@ -261,6 +415,35 @@ class ScholarFlowRequestHandler(SimpleHTTPRequestHandler):
             cleaned.append(item.strip())
         return cleaned
 
+    def _validate_request_framing(self) -> bool:
+        """Reject ambiguous/unsupported request framing before any body read.
+
+        Returns True if framing is acceptable; otherwise sends a 400 error,
+        marks the connection for close, and returns False. Runs before auth,
+        rate limiting, body reading, and workflow execution.
+        """
+        transfer_encodings = self.headers.get_all("Transfer-Encoding") or []
+        if transfer_encodings:
+            self._send_framing_error(
+                "invalid_transfer_encoding",
+                "Transfer-Encoding is not supported.",
+            )
+            return False
+
+        content_lengths = self.headers.get_all("Content-Length") or []
+        if len(content_lengths) > 1:
+            self._send_framing_error(
+                "invalid_content_length",
+                "Ambiguous Content-Length header.",
+            )
+            return False
+
+        return True
+
+    def _send_framing_error(self, code: str, message: str):
+        self._send_error(400, code, message)
+        self.close_connection = True
+
     def _read_json_body(self) -> Dict[str, Any]:
         raw_length = self.headers.get("Content-Length")
         if raw_length is None:
@@ -313,7 +496,121 @@ class ScholarFlowRequestHandler(SimpleHTTPRequestHandler):
             )
         return data
 
+    def _send_unauthorized(self):
+        """Send a 401 Unauthorized response without revealing key details."""
+        self._send_error(401, "unauthorized", "Authentication required.")
+
+    def _send_rate_limited(self, retry_after: int):
+        body = json.dumps(
+            {
+                "error": "Rate limit exceeded. Try again later.",
+                "code": "rate_limited",
+                "details": {"retry_after_seconds": retry_after},
+            }
+        ).encode("utf-8")
+        self.send_response(429)
+        self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Retry-After", str(retry_after))
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def _listening_port(self) -> int:
+        try:
+            return int(self.server.server_address[1])
+        except (TypeError, ValueError, IndexError):
+            return DEFAULT_PORT
+
+    @staticmethod
+    def _split_host_port(value: str):
+        """Return (hostname, port_or_None) from a Host/Origin authority."""
+        if value.startswith("["):
+            end = value.find("]")
+            if end == -1:
+                return value, None
+            host = value[1:end]
+            rest = value[end + 1:]
+            if rest.startswith(":"):
+                return host, rest[1:]
+            return host, None
+        if ":" in value:
+            host, _, port = value.partition(":")
+            return host, port
+        return value, None
+
+    def _check_host(self) -> bool:
+        raw = self.headers.get("Host")
+        if raw is None or raw.strip() == "":
+            self._send_error(421, "invalid_host", "Missing or invalid Host header.")
+            return False
+        hostname, port = self._split_host_port(raw.strip())
+        hostname = hostname.lower()
+        if hostname not in {"localhost", "127.0.0.1", "::1"}:
+            self._send_error(421, "invalid_host", "Host is not allowed.")
+            return False
+        if port is not None and port != "":
+            try:
+                if int(port) != self._listening_port():
+                    self._send_error(421, "invalid_host", "Host port is not allowed.")
+                    return False
+            except ValueError:
+                self._send_error(421, "invalid_host", "Host port is invalid.")
+                return False
+        return True
+
+    def _check_origin(self) -> bool:
+        raw = self.headers.get("Origin")
+        if raw is None:
+            return True
+        origin = raw.strip()
+        if origin == "" or origin.lower() == "null":
+            self._send_error(403, "invalid_origin", "Origin is not allowed.")
+            return False
+        parsed = urllib.parse.urlparse(origin)
+        if parsed.scheme != "http" or not parsed.hostname:
+            self._send_error(403, "invalid_origin", "Origin is not allowed.")
+            return False
+        host_header = self.headers.get("Host", "")
+        req_host, req_port = self._split_host_port(host_header.strip())
+        origin_port = parsed.port if parsed.port is not None else 80
+        req_port_eff = int(req_port) if (req_port and req_port.isdigit()) else 80
+        if parsed.hostname.lower() != req_host.lower() or origin_port != req_port_eff:
+            self._send_error(403, "invalid_origin", "Origin does not match Host.")
+            return False
+        return True
+
+    def _check_auth(self) -> bool:
+        """Check API authentication for /api/* routes.
+
+        Returns True if the request is authorized, False if a 401 response
+        was already sent.
+        """
+        # Development (explicit or default) bypasses auth. run_server only
+        # permits this on loopback; non-loopback startup is refused.
+        if AUTH_MODE is None or AUTH_MODE == "development":
+            return True
+
+        # Required mode - or any unexpected mode - fails closed when the key
+        # is not configured.
+        if not AUTH_ENABLED:
+            self._send_unauthorized()
+            return False
+
+        auth_header = self.headers.get("Authorization", "")
+        if not auth_header.startswith("Bearer "):
+            self._send_unauthorized()
+            return False
+
+        token = auth_header[len("Bearer "):]
+        if not token or not hmac.compare_digest(token, API_KEY or ""):
+            self._send_unauthorized()
+            return False
+
+        return True
+
     def do_GET(self):
+        if not self._check_host():
+            return
         parsed = urllib.parse.urlparse(self.path)
         path = parsed.path
         query = urllib.parse.parse_qs(parsed.query)
@@ -325,13 +622,21 @@ class ScholarFlowRequestHandler(SimpleHTTPRequestHandler):
             return
 
         if path == "/api" or path.startswith("/api/"):
+            if not self._check_auth():
+                return
             try:
                 self._handle_get_api(path, query)
             except ApiValidationError as exc:
                 self._send_validation_error(exc)
-            except Exception:
+            except Exception as error:
+                if self._is_disconnect(error):
+                    return
                 self._log_exception()
                 self._send_error(500, "internal_error", "Internal server error.")
+            return
+
+        if path == "/health":
+            self._send_json_response({"status": "ok", "service": "ScholarFlow"})
             return
 
         return super().do_GET()
@@ -377,7 +682,7 @@ class ScholarFlowRequestHandler(SimpleHTTPRequestHandler):
             return self._send_json_response(paper_dict)
 
         if path == "/api/reading-plans":
-            plans = repo.list_reading_plans()
+            plans = repo.list_reading_plans(limit=DEFAULT_READING_PLANS_LIMIT)
             return self._send_json_response(plans)
 
         if path == "/api/weekly-briefs":
@@ -404,13 +709,29 @@ class ScholarFlowRequestHandler(SimpleHTTPRequestHandler):
         return self._send_error(404, "route_not_found", "Route not found.")
 
     def do_POST(self):
+        if not self._validate_request_framing():
+            return
+        if not self._check_host():
+            return
+        if not self._check_origin():
+            return
+        if not self._check_auth():
+            return
+        path = urllib.parse.urlparse(self.path).path
+        if path in RATE_LIMITED_PATHS:
+            allowed, retry_after = GLOBAL_RATE_LIMITER.allow(self.client_address[0])
+            if not allowed:
+                self._send_rate_limited(retry_after)
+                return
         try:
             self._handle_post()
         except ApiValidationError as exc:
             self._send_validation_error(exc)
         except WorkflowBusyError as exc:
             self._send_error(409, "workflow_busy", "Another workflow is currently running.", details={"reason": str(exc)})
-        except Exception:
+        except Exception as error:
+            if self._is_disconnect(error):
+                return
             self._log_exception()
             self._send_error(500, "internal_error", "Internal server error.")
 
@@ -596,8 +917,125 @@ class ScholarFlowRequestHandler(SimpleHTTPRequestHandler):
         return self._send_error(404, "route_not_found", "Route not found.")
 
 
+class BoundedThreadingHTTPServer(ThreadingHTTPServer):
+    """ThreadingHTTPServer with a fixed ceiling on concurrent handler threads.
+
+    A bounded semaphore caps active handlers at MAX_CONCURRENT_HANDLERS. When the
+    cap is reached, new connections are rejected promptly with a 503 response
+    (no extra thread is spawned) rather than blocking indefinitely or growing an
+    unbounded thread/queue. Slots are released when a handler finishes. Daemon
+    threads are used so shutdown never blocks on in-flight handlers.
+    """
+
+    daemon_threads = True
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self._handler_slots = threading.BoundedSemaphore(MAX_CONCURRENT_HANDLERS)
+
+    def process_request(self, request, client_address):
+        if not self._handler_slots.acquire(timeout=CONCURRENCY_WAIT_SECONDS):
+            self._reject_overloaded(request)
+            return
+        try:
+            super().process_request(request, client_address)
+        except Exception:
+            self._handler_slots.release()
+            raise
+
+    def process_request_thread(self, request, client_address):
+        try:
+            super().process_request_thread(request, client_address)
+        finally:
+            self._handler_slots.release()
+
+    @staticmethod
+    def _drain_inbound(request):
+        """Drain unread inbound bytes with a hard byte cap and overall deadline.
+
+        Stops on any of: byte limit, overall deadline, disconnect, or socket
+        error. The deadline is absolute (not a resettable idle timeout), so a
+        client that keeps sending cannot extend the drain.
+        """
+        deadline = time.monotonic() + DRAIN_DEADLINE_SECONDS
+        drained = 0
+        while drained < MAX_DRAIN_BYTES:
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                break
+            try:
+                request.settimeout(min(0.05, remaining))
+                chunk = request.recv(65536)
+            except OSError:
+                break
+            if not chunk:
+                break
+            drained += len(chunk)
+        return drained
+
+    @classmethod
+    def _reject_overloaded(cls, request):
+        body = b'{"error":"Server busy. Please retry.","code":"server_busy","details":{}}'
+        try:
+            request.sendall(
+                b"HTTP/1.1 503 Service Unavailable\r\n"
+                b"Content-Type: application/json\r\n"
+                b"Content-Length: " + str(len(body)).encode() + b"\r\n"
+                b"Retry-After: 1\r\n"
+                b"Connection: close\r\n\r\n" + body
+            )
+            # Drain any unread inbound bytes so the close is graceful (avoids a
+            # TCP reset on platforms that RST when closing with pending input).
+            cls._drain_inbound(request)
+        except OSError:
+            pass
+        finally:
+            try:
+                request.close()
+            except OSError:
+                pass
+
+
+# Use the bounded server as the module-level ThreadingHTTPServer so existing
+# references (and tests that patch sf.ThreadingHTTPServer) get the bounded
+# implementation while keeping a single patchable name.
+ThreadingHTTPServer = BoundedThreadingHTTPServer
+
+
 def run_server(port: int = DEFAULT_PORT, host: Optional[str] = None):
     resolved_host = host or resolve_host()
+
+    # Validate authentication configuration before starting the server.
+    if AUTH_MODE not in AUTH_MODES and AUTH_MODE is not None:
+        print(
+            "ERROR: Unsupported SCHOLARFLOW_AUTH_MODE. "
+            "Use 'development' or 'required'."
+        )
+        sys.exit(1)
+    elif AUTH_MODE == "required":
+        if not API_KEY:
+            print(
+                "ERROR: SCHOLARFLOW_API_KEY is required when "
+                "SCHOLARFLOW_AUTH_MODE=required."
+            )
+            sys.exit(1)
+        print("Authentication mode: required (API key enforced).")
+    else:
+        # development or unspecified: loopback binding is mandatory.
+        if not _is_loopback(resolved_host):
+            mode_label = AUTH_MODE or "default"
+            print(
+                "ERROR: %s auth mode requires loopback binding "
+                "(127.0.0.1 or ::1), got: %s" % (mode_label, resolved_host)
+            )
+            sys.exit(1)
+        mode_label = (
+            "development mode"
+            if AUTH_MODE == "development"
+            else "default development mode"
+        )
+        print("WARNING: API authentication is disabled (%s)." % mode_label)
+
     server = ThreadingHTTPServer((resolved_host, port), ScholarFlowRequestHandler)
     display_host = "127.0.0.1" if resolved_host in {"0.0.0.0", "::"} else resolved_host
     print(f"ScholarFlow Stitch UI Server running at: http://{display_host}:{port}")
