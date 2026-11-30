@@ -7,9 +7,7 @@ const path = require("node:path");
 const vm = require("node:vm");
 
 const html = fs.readFileSync(path.join(__dirname, "..", "web", "research_library.html"), "utf8");
-const scriptMatch = html.match(/<script id="research-library-integration">([\s\S]*?)<\/script>/);
-assert.ok(scriptMatch, "research library integration script must exist");
-const integrationScript = scriptMatch[1];
+const integrationScript = fs.readFileSync(path.join(__dirname, "..", "web", "static", "research_library.js"), "utf8");
 
 class FakeElement {
   constructor(tagName) {

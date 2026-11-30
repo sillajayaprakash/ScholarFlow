@@ -6,14 +6,16 @@ and provides a REST API powering all 7 screens connected to SQLite and the Auton
 
 import hmac
 import json
+import logging
 import os
+import secrets
 import sys
 import threading
 import time
 import traceback
 import urllib.parse
 from collections import deque
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from typing import Any, Dict, Optional
 
@@ -31,21 +33,87 @@ if not os.getenv("SCHOLARFLOW_STATE_PATH"):
 
 from agent.controller import SafetyController, AgentStatus, WorkflowBusyError
 from agent.orchestrator import ScholarOrchestrator
-from db.init_db import initialize_database
+from agent.autonomous import AutonomousResearchLoop
+from db.init_db import initialize_database_lifecycle
+from db.connection import get_db_context
 import db.repository as repo
 from tools.planner_tool import schedule_reading_task
 
-# Initialize database and agent singletons
-initialize_database()
 GLOBAL_SAFETY_CONTROLLER = SafetyController()
 GLOBAL_ORCHESTRATOR = ScholarOrchestrator(controller=GLOBAL_SAFETY_CONTROLLER)
+GLOBAL_AUTONOMOUS_LOOP: Optional[AutonomousResearchLoop] = None
+GLOBAL_AUTONOMOUS_SCHEDULER: Optional["AutonomousScheduler"] = None
 
 WEB_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), "web"))
+
+
+class JsonLogFormatter(logging.Formatter):
+    """Emit one-line JSON log records with timestamp, level, and event."""
+
+    _EXTRA_FIELDS = (
+        "request_id",
+        "method",
+        "path",
+        "status",
+        "duration_ms",
+        "error_type",
+    )
+
+    def format(self, record: logging.LogRecord) -> str:
+        payload = {
+            "timestamp": datetime.utcfromtimestamp(record.created).isoformat() + "Z",
+            "level": record.levelname,
+            "event": record.getMessage(),
+        }
+        for field in self._EXTRA_FIELDS:
+            value = getattr(record, field, None)
+            if value is not None:
+                payload[field] = value
+        return json.dumps(payload, default=str)
+
+
+_LOGGING_READY = False
+
+
+def _setup_logging() -> logging.Logger:
+    """Configure the 'scholarflow' logger once with a JSON stderr handler."""
+    global _LOGGING_READY
+    logger = logging.getLogger("scholarflow")
+    if not _LOGGING_READY:
+        handler = logging.StreamHandler()
+        handler.setFormatter(JsonLogFormatter())
+        logger.addHandler(handler)
+        logger.setLevel(logging.INFO)
+        logger.propagate = False
+        _LOGGING_READY = True
+    return logger
+
+
+LOGGER = _setup_logging()
 
 DEFAULT_HOST = "127.0.0.1"
 DEFAULT_PORT = 8080
 MAX_JSON_BODY_BYTES = 64 * 1024
 DEFAULT_READING_PLANS_LIMIT = 200
+
+# Autonomous research configuration bounds (see Stage 34.2 design).
+AUTONOMOUS_DEFAULT_FREQUENCY_SECONDS = 3600
+AUTONOMOUS_MIN_FREQUENCY_SECONDS = 900
+AUTONOMOUS_HARD_MIN_FREQUENCY_SECONDS = 300
+AUTONOMOUS_MAX_FREQUENCY_SECONDS = 30 * 24 * 3600
+AUTONOMOUS_TICK_SECONDS = 5.0
+AUTONOMOUS_SETTINGS_COLUMNS = frozenset(
+    {
+        "enabled",
+        "topic",
+        "frequency_seconds",
+        "next_run_at",
+        "last_run_at",
+        "last_outcome",
+        "status",
+        "updated_at",
+    }
+)
 
 # Socket/request timeout for accepted client connections (seconds). This bounds
 # how long a slow or idle client may hold a connection open. It does NOT limit
@@ -114,6 +182,68 @@ class RateLimiter:
 
 GLOBAL_RATE_LIMITER = RateLimiter(RATE_LIMIT_MAX_REQUESTS, RATE_LIMIT_WINDOW_SECONDS)
 
+
+class AutonomousScheduler:
+    """Server-owned, single-instance driver for the autonomous research loop.
+
+    The scheduler never starts a discovery run itself; it only calls
+    ``AutonomousResearchLoop.tick()`` on a bounded cadence. Pacing uses a
+    monotonic clock, shutdown is signalled with a ``threading.Event``, and the
+    thread is joined on stop (it is not a daemon).
+    """
+
+    def __init__(
+        self,
+        loop: Any,
+        tick_seconds: float = AUTONOMOUS_TICK_SECONDS,
+        clock=time.monotonic,
+    ):
+        self._loop = loop
+        self._tick_seconds = tick_seconds
+        self._clock = clock
+        self._stop_event = threading.Event()
+        self._thread: Optional[threading.Thread] = None
+        self._start_lock = threading.Lock()
+
+    @property
+    def is_running(self) -> bool:
+        return self._thread is not None and self._thread.is_alive()
+
+    def start(self) -> bool:
+        """Start the scheduler once; returns False if already running."""
+        with self._start_lock:
+            if self._thread is not None and self._thread.is_alive():
+                return False
+            self._stop_event.clear()
+            self._thread = threading.Thread(
+                target=self._run, name="autonomous-scheduler"
+            )
+            self._thread.start()
+            return True
+
+    def stop(self, timeout: float = 5.0) -> bool:
+        """Signal shutdown and join the thread; returns True if stopped."""
+        self._stop_event.set()
+        thread = self._thread
+        if thread is None:
+            return True
+        thread.join(timeout)
+        return not thread.is_alive()
+
+    def _run(self) -> None:
+        while not self._stop_event.is_set():
+            try:
+                self._loop.tick()
+            except Exception:
+                # A tick failure must never terminate the HTTP server.
+                LOGGER.exception("autonomous_tick_failed")
+            deadline = self._clock() + self._tick_seconds
+            while not self._stop_event.is_set():
+                remaining = deadline - self._clock()
+                if remaining <= 0:
+                    break
+                self._stop_event.wait(remaining)
+
 # ---------------------------------------------------------------------------
 # HTTP security headers (applied centrally to every response)
 # ---------------------------------------------------------------------------
@@ -123,12 +253,12 @@ SECURITY_HEADERS = {
     "Referrer-Policy": "no-referrer",
     "Permissions-Policy": "geolocation=(), microphone=(), camera=()",
 }
-CSP_REPORT_ONLY = (
+CSP_POLICY = (
     "default-src 'self'; "
-    "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.tailwindcss.com; "
-    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
+    "script-src 'self'; "
+    "style-src 'self' https://fonts.googleapis.com; "
     "font-src 'self' https://fonts.gstatic.com; "
-    "img-src 'self' data:; "
+    "img-src 'self' data: https://lh3.googleusercontent.com; "
     "connect-src 'self'; "
     "frame-ancestors 'none'; "
     "base-uri 'self'; "
@@ -197,6 +327,45 @@ def _is_loopback(host: str) -> bool:
     return host in {"127.0.0.1", "localhost", "::1"}
 
 
+def _autonomous_now_iso() -> str:
+    return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def _read_autonomous_settings() -> Optional[Dict[str, Any]]:
+    with get_db_context() as conn:
+        row = conn.execute(
+            "SELECT * FROM autonomous_settings WHERE id = 1;"
+        ).fetchone()
+        return dict(row) if row is not None else None
+
+
+def _update_autonomous_settings(**fields: Any) -> None:
+    unknown = set(fields) - AUTONOMOUS_SETTINGS_COLUMNS
+    if unknown:
+        raise ValueError(f"unknown autonomous settings columns: {sorted(unknown)}")
+    assignments = ", ".join(f"{name} = ?" for name in fields)
+    with get_db_context() as conn:
+        conn.execute(
+            f"UPDATE autonomous_settings SET {assignments} WHERE id = 1;",
+            tuple(fields.values()),
+        )
+
+
+def _autonomous_public_settings(settings: Dict[str, Any]) -> Dict[str, Any]:
+    return {
+        "enabled": int(settings.get("enabled") or 0),
+        "topic": settings.get("topic") or "",
+        "frequency_seconds": int(settings.get("frequency_seconds") or 0),
+        "status": settings.get("status") or "OFF",
+        "next_run_at": settings.get("next_run_at"),
+        "last_run_at": settings.get("last_run_at"),
+        "last_outcome": settings.get("last_outcome"),
+        "updated_at": settings.get("updated_at"),
+        "is_busy": GLOBAL_SAFETY_CONTROLLER.is_busy(),
+        "is_stopped": GLOBAL_SAFETY_CONTROLLER.is_stopped(),
+    }
+
+
 class ScholarFlowRequestHandler(SimpleHTTPRequestHandler):
     """HTTP Request Handler delivering Stitch screens and backend JSON APIs."""
 
@@ -216,13 +385,17 @@ class ScholarFlowRequestHandler(SimpleHTTPRequestHandler):
             return
         super().log_error(format, *args)
 
+    def _begin_request(self):
+        """Generate a fresh request ID for this request (never trust client input)."""
+        self._sf_request_id = secrets.token_hex(8)
+
     def _apply_security_headers(self):
         if getattr(self, "_sf_headers_done", False):
             return
         self._sf_headers_done = True
         for name, value in SECURITY_HEADERS.items():
             self.send_header(name, value)
-        self.send_header("Content-Security-Policy-Report-Only", CSP_REPORT_ONLY)
+        self.send_header("Content-Security-Policy", CSP_POLICY)
         path = urllib.parse.urlparse(self.path).path
         if path == "/api" or path.startswith("/api/") or path == "/health":
             self.send_header("Cache-Control", "no-store")
@@ -231,6 +404,9 @@ class ScholarFlowRequestHandler(SimpleHTTPRequestHandler):
 
     def end_headers(self):
         self._apply_security_headers()
+        request_id = getattr(self, "_sf_request_id", None)
+        if request_id:
+            self.send_header("X-Request-ID", request_id)
         super().end_headers()
 
     def _send_json_response(self, data: Any, status_code: int = 200):
@@ -255,6 +431,16 @@ class ScholarFlowRequestHandler(SimpleHTTPRequestHandler):
 
     def _send_validation_error(self, exc: ApiValidationError):
         self._send_error(exc.status, exc.code, exc.message, exc.details)
+
+    def _send_autonomous_settings(self):
+        settings = _read_autonomous_settings()
+        if settings is None:
+            return self._send_error(
+                404,
+                "autonomous_unavailable",
+                "Autonomous settings are not initialized.",
+            )
+        return self._send_json_response(_autonomous_public_settings(settings))
 
     @staticmethod
     def _log_exception():
@@ -608,7 +794,51 @@ class ScholarFlowRequestHandler(SimpleHTTPRequestHandler):
 
         return True
 
+    def send_response(self, code, message=None):
+        self._sf_status = code
+        super().send_response(code, message)
+
+    def _safe_path(self) -> str:
+        path = urllib.parse.urlparse(self.path).path or ""
+        path = "".join(ch for ch in path if 32 <= ord(ch) < 127)
+        return path[:200]
+
+    def _log_completion(self):
+        status = getattr(self, "_sf_status", None)
+        if status is None:
+            status = 0
+        duration_ms = int((time.monotonic() - getattr(self, "_sf_start", time.monotonic())) * 1000)
+        LOGGER.info(
+            "request_complete",
+            extra={
+                "request_id": getattr(self, "_sf_request_id", None),
+                "method": getattr(self, "_sf_method", None),
+                "path": self._safe_path(),
+                "status": status,
+                "duration_ms": max(0, duration_ms),
+            },
+        )
+
+    def _log_error_event(self, error: BaseException):
+        LOGGER.error(
+            "request_error",
+            extra={
+                "request_id": getattr(self, "_sf_request_id", None),
+                "method": getattr(self, "_sf_method", None),
+                "error_type": type(error).__name__,
+            },
+        )
+
     def do_GET(self):
+        self._begin_request()
+        self._sf_method = "GET"
+        self._sf_start = time.monotonic()
+        try:
+            self._do_GET_impl()
+        finally:
+            self._log_completion()
+
+    def _do_GET_impl(self):
         if not self._check_host():
             return
         parsed = urllib.parse.urlparse(self.path)
@@ -631,6 +861,7 @@ class ScholarFlowRequestHandler(SimpleHTTPRequestHandler):
             except Exception as error:
                 if self._is_disconnect(error):
                     return
+                self._log_error_event(error)
                 self._log_exception()
                 self._send_error(500, "internal_error", "Internal server error.")
             return
@@ -706,9 +937,28 @@ class ScholarFlowRequestHandler(SimpleHTTPRequestHandler):
                 "logs": logs,
             })
 
+        if path == "/api/autonomous":
+            settings = _read_autonomous_settings()
+            if settings is None:
+                return self._send_error(
+                    404,
+                    "autonomous_unavailable",
+                    "Autonomous settings are not initialized.",
+                )
+            return self._send_json_response(_autonomous_public_settings(settings))
+
         return self._send_error(404, "route_not_found", "Route not found.")
 
     def do_POST(self):
+        self._begin_request()
+        self._sf_method = "POST"
+        self._sf_start = time.monotonic()
+        try:
+            self._do_POST_impl()
+        finally:
+            self._log_completion()
+
+    def _do_POST_impl(self):
         if not self._validate_request_framing():
             return
         if not self._check_host():
@@ -732,6 +982,7 @@ class ScholarFlowRequestHandler(SimpleHTTPRequestHandler):
         except Exception as error:
             if self._is_disconnect(error):
                 return
+            self._log_error_event(error)
             self._log_exception()
             self._send_error(500, "internal_error", "Internal server error.")
 
@@ -827,6 +1078,79 @@ class ScholarFlowRequestHandler(SimpleHTTPRequestHandler):
                 "message": "Emergency stop cleared by explicit confirmed action.",
             })
 
+        if path == "/api/autonomous/configure":
+            topic = self._require_string(
+                body.get("topic"),
+                "topic",
+                max_length=500,
+                allow_empty=True,
+                default=None,
+            )
+            frequency = None
+            if "frequency_seconds" in body:
+                frequency = self._require_int(
+                    body.get("frequency_seconds"),
+                    "frequency_seconds",
+                    minimum=AUTONOMOUS_HARD_MIN_FREQUENCY_SECONDS,
+                    maximum=AUTONOMOUS_MAX_FREQUENCY_SECONDS,
+                )
+                if frequency < AUTONOMOUS_MIN_FREQUENCY_SECONDS:
+                    frequency = AUTONOMOUS_MIN_FREQUENCY_SECONDS
+            fields: Dict[str, Any] = {"updated_at": _autonomous_now_iso()}
+            if topic is not None:
+                fields["topic"] = topic
+            if frequency is not None:
+                fields["frequency_seconds"] = frequency
+            _update_autonomous_settings(**fields)
+            return self._send_autonomous_settings()
+
+        if path == "/api/autonomous/enable":
+            settings = _read_autonomous_settings() or {}
+            frequency = int(
+                settings.get("frequency_seconds")
+                or AUTONOMOUS_DEFAULT_FREQUENCY_SECONDS
+            )
+            status = "STOPPED" if GLOBAL_SAFETY_CONTROLLER.is_stopped() else "SCHEDULED"
+            next_run = (
+                datetime.now(timezone.utc) + timedelta(seconds=frequency)
+            ).strftime("%Y-%m-%dT%H:%M:%SZ")
+            _update_autonomous_settings(
+                enabled=1,
+                status=status,
+                next_run_at=next_run,
+                updated_at=_autonomous_now_iso(),
+            )
+            return self._send_autonomous_settings()
+
+        if path == "/api/autonomous/pause":
+            _update_autonomous_settings(
+                status="PAUSED", updated_at=_autonomous_now_iso()
+            )
+            return self._send_autonomous_settings()
+
+        if path == "/api/autonomous/resume":
+            settings = _read_autonomous_settings() or {}
+            frequency = int(
+                settings.get("frequency_seconds")
+                or AUTONOMOUS_DEFAULT_FREQUENCY_SECONDS
+            )
+            status = "STOPPED" if GLOBAL_SAFETY_CONTROLLER.is_stopped() else "SCHEDULED"
+            next_run = (
+                datetime.now(timezone.utc) + timedelta(seconds=frequency)
+            ).strftime("%Y-%m-%dT%H:%M:%SZ")
+            _update_autonomous_settings(
+                status=status,
+                next_run_at=next_run,
+                updated_at=_autonomous_now_iso(),
+            )
+            return self._send_autonomous_settings()
+
+        if path == "/api/autonomous/disable":
+            _update_autonomous_settings(
+                enabled=0, status="OFF", updated_at=_autonomous_now_iso()
+            )
+            return self._send_autonomous_settings()
+
         if path.startswith("/api/papers/") and path.endswith("/favorite"):
             paper_id = self._require_paper_id(path.split("/")[-2])
             is_fav = self._require_bool(body.get("is_favorite", True), "is_favorite", default=True)
@@ -916,6 +1240,98 @@ class ScholarFlowRequestHandler(SimpleHTTPRequestHandler):
 
         return self._send_error(404, "route_not_found", "Route not found.")
 
+    def do_HEAD(self):
+        self._begin_request()
+        self._sf_method = "HEAD"
+        self._sf_start = time.monotonic()
+        try:
+            if not self._check_host():
+                return
+            self._do_HEAD_impl()
+        finally:
+            self._log_completion()
+
+    def _do_HEAD_impl(self):
+        """HEAD handler: security-checked, headers only, never a body."""
+        parsed = urllib.parse.urlparse(self.path)
+        path = parsed.path
+
+        if path == "/" or path == "/index.html":
+            self.send_response(302)
+            self.send_header("Location", "/dashboard.html")
+            self.end_headers()
+            return
+
+        if path == "/api" or path.startswith("/api/"):
+            if not self._check_auth():
+                return
+            self.send_response(200)
+            self.end_headers()
+            return
+
+        if path == "/health":
+            self.send_response(200)
+            self.end_headers()
+            return
+
+        # Static asset under WEB_DIR: headers only; directory listings never
+        # write a body for HEAD requests.
+        relative = urllib.parse.unquote(path.lstrip("/"))
+        candidate = os.path.normpath(os.path.join(WEB_DIR, relative))
+        if os.path.isdir(candidate):
+            if not path.endswith("/"):
+                self.send_response(301)
+                self.send_header("Location", path + "/")
+                self.end_headers()
+            else:
+                self.send_response(200)
+                self.send_header("Content-Length", "0")
+                self.end_headers()
+            return
+
+        # Regular file: send_head() emits headers only; close the file without
+        # reading it so no body is written.
+        f = self.send_head()
+        if f is not None:
+            f.close()
+
+    def do_PUT(self):
+        self._unsupported_method("PUT")
+
+    def do_DELETE(self):
+        self._unsupported_method("DELETE")
+
+    def do_PATCH(self):
+        self._unsupported_method("PATCH")
+
+    def do_OPTIONS(self):
+        self._unsupported_method("OPTIONS")
+
+    def _unsupported_method(self, method: str) -> None:
+        """Reject an unsupported method after running centralized checks.
+
+        Responds 405 Method Not Allowed with an Allow header; the response
+        still carries the standard security headers and X-Request-ID.
+        """
+        self._begin_request()
+        self._sf_method = method
+        self._sf_start = time.monotonic()
+        try:
+            if not self._check_host():
+                return
+            self._send_method_not_allowed()
+        finally:
+            self._log_completion()
+
+    def _send_method_not_allowed(self) -> None:
+        body = b'{"error":"Method not allowed.","code":"method_not_allowed","details":{}}'
+        self.send_response(405)
+        self.send_header("Allow", "GET, HEAD, POST")
+        self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
 
 class BoundedThreadingHTTPServer(ThreadingHTTPServer):
     """ThreadingHTTPServer with a fixed ceiling on concurrent handler threads.
@@ -975,15 +1391,22 @@ class BoundedThreadingHTTPServer(ThreadingHTTPServer):
 
     @classmethod
     def _reject_overloaded(cls, request):
+        request_id = secrets.token_hex(8)
         body = b'{"error":"Server busy. Please retry.","code":"server_busy","details":{}}'
         try:
-            request.sendall(
-                b"HTTP/1.1 503 Service Unavailable\r\n"
-                b"Content-Type: application/json\r\n"
-                b"Content-Length: " + str(len(body)).encode() + b"\r\n"
-                b"Retry-After: 1\r\n"
-                b"Connection: close\r\n\r\n" + body
-            )
+            header_parts = [
+                b"HTTP/1.1 503 Service Unavailable\r\n",
+                b"Content-Type: application/json\r\n",
+            ]
+            for name, value in SECURITY_HEADERS.items():
+                header_parts.append(f"{name}: {value}\r\n".encode("ascii"))
+            header_parts.append(f"Content-Security-Policy: {CSP_POLICY}\r\n".encode("utf-8"))
+            header_parts.append(f"X-Request-ID: {request_id}\r\n".encode("ascii"))
+            header_parts.append(b"Retry-After: 1\r\n")
+            header_parts.append(b"Connection: close\r\n")
+            header_parts.append(b"Content-Length: " + str(len(body)).encode() + b"\r\n")
+            header_parts.append(b"\r\n")
+            request.sendall(b"".join(header_parts) + body)
             # Drain any unread inbound bytes so the close is graceful (avoids a
             # TCP reset on platforms that RST when closing with pending input).
             cls._drain_inbound(request)
@@ -1003,7 +1426,15 @@ ThreadingHTTPServer = BoundedThreadingHTTPServer
 
 
 def run_server(port: int = DEFAULT_PORT, host: Optional[str] = None):
+    global GLOBAL_AUTONOMOUS_LOOP, GLOBAL_AUTONOMOUS_SCHEDULER
     resolved_host = host or resolve_host()
+
+    # Explicit startup database lifecycle (fresh init, legacy adoption, migrations).
+    try:
+        initialize_database_lifecycle()
+    except Exception as exc:
+        print(f"ERROR: database initialization failed: {exc}")
+        sys.exit(1)
 
     # Validate authentication configuration before starting the server.
     if AUTH_MODE not in AUTH_MODES and AUTH_MODE is not None:
@@ -1043,10 +1474,25 @@ def run_server(port: int = DEFAULT_PORT, host: Optional[str] = None):
         print(
             f"WARNING: server is bound to {resolved_host} and may be reachable from other hosts."
         )
+
+    # Start the autonomous scheduler only after a successful database lifecycle.
+    # Autonomous mode is OFF by default, so no discovery runs at startup.
+    GLOBAL_AUTONOMOUS_LOOP = AutonomousResearchLoop(
+        controller=GLOBAL_SAFETY_CONTROLLER, orchestrator=GLOBAL_ORCHESTRATOR
+    )
+    GLOBAL_AUTONOMOUS_SCHEDULER = AutonomousScheduler(GLOBAL_AUTONOMOUS_LOOP)
+    try:
+        GLOBAL_AUTONOMOUS_SCHEDULER.start()
+    except Exception:
+        LOGGER.exception("autonomous_scheduler_start_failed")
+
     try:
         server.serve_forever()
     except KeyboardInterrupt:
         print("\nShutting down ScholarFlow server.")
+    finally:
+        if GLOBAL_AUTONOMOUS_SCHEDULER is not None:
+            GLOBAL_AUTONOMOUS_SCHEDULER.stop()
         server.server_close()
 
 

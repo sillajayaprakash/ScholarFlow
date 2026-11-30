@@ -18,7 +18,7 @@ if not os.getenv("SCHOLARFLOW_STATE_PATH"):
 
 from agent.controller import SafetyController
 from agent.orchestrator import ScholarOrchestrator
-from db.init_db import initialize_database
+from db.init_db import initialize_database_lifecycle
 from ui.styles import apply_theme
 from ui.components.sidebar import render_sidebar
 from ui.views.dashboard_view import render_dashboard_view
@@ -40,8 +40,12 @@ st.set_page_config(
 # Apply Stitch Dark Academic Theme
 apply_theme()
 
-# Ensure database is initialized
-initialize_database()
+# Ensure database is initialized at the explicit startup boundary.
+try:
+    initialize_database_lifecycle()
+except Exception as _db_exc:  # surface the failure instead of silently continuing
+    st.error(f"Database initialization failed: {_db_exc}")
+    st.stop()
 
 # Initialize session singleton state for SafetyController and ScholarOrchestrator
 if "safety_controller" not in st.session_state:

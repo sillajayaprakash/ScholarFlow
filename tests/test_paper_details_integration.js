@@ -7,9 +7,7 @@ const path = require("node:path");
 const vm = require("node:vm");
 
 const html = fs.readFileSync(path.join(__dirname, "..", "web", "paper_details.html"), "utf8");
-const scriptMatch = html.match(/<script id="paper-details-integration">([\s\S]*?)<\/script>/);
-assert.ok(scriptMatch, "paper details integration script must exist");
-const integrationScript = scriptMatch[1];
+const integrationScript = fs.readFileSync(path.join(__dirname, "..", "web", "static", "paper_details.js"), "utf8");
 
 class FakeElement {
   constructor(tagName) {

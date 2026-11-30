@@ -1,3 +1,6 @@
+# Node dependencies
+node_modules/
+
 # Python environment & cache
 __pycache__/
 *.py[cod]
@@ -14,6 +17,13 @@ env/
 *.db
 *.sqlite
 *.sqlite3
+
+# SQLite WAL / shared-memory sidecars
+*.db-wal
+*.db-shm
+
+# Local database backups
+backups/
 
 # Runtime state
 scholarflow_state/

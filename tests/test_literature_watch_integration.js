@@ -7,9 +7,7 @@ const path = require("node:path");
 const vm = require("node:vm");
 
 const html = fs.readFileSync(path.join(__dirname, "..", "web", "literature_watch.html"), "utf8");
-const scriptMatch = html.match(/<script id="literature-watch-integration">([\s\S]*?)<\/script>/);
-assert.ok(scriptMatch, "literature watch integration script must exist");
-const integrationScript = scriptMatch[1];
+const integrationScript = fs.readFileSync(path.join(__dirname, "..", "web", "static", "literature_watch.js"), "utf8");
 
 class FakeElement {
   constructor(tagName) {

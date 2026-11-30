@@ -320,6 +320,56 @@
       });
     },
 
+    /** GET /api/autonomous */
+    getAutonomousSettings(options = {}) {
+      return request("/api/autonomous", options);
+    },
+
+    /** POST /api/autonomous/configure */
+    configureAutonomous(payload, options = {}) {
+      return request("/api/autonomous/configure", {
+        ...options,
+        method: "POST",
+        body: payload,
+      });
+    },
+
+    /** POST /api/autonomous/enable */
+    enableAutonomous(options = {}) {
+      return request("/api/autonomous/enable", {
+        ...options,
+        method: "POST",
+        body: {},
+      });
+    },
+
+    /** POST /api/autonomous/pause */
+    pauseAutonomous(options = {}) {
+      return request("/api/autonomous/pause", {
+        ...options,
+        method: "POST",
+        body: {},
+      });
+    },
+
+    /** POST /api/autonomous/resume */
+    resumeAutonomous(options = {}) {
+      return request("/api/autonomous/resume", {
+        ...options,
+        method: "POST",
+        body: {},
+      });
+    },
+
+    /** POST /api/autonomous/disable */
+    disableAutonomous(options = {}) {
+      return request("/api/autonomous/disable", {
+        ...options,
+        method: "POST",
+        body: {},
+      });
+    },
+
     /** POST /api/reading-plans/<id>/status */
     updateReadingPlanStatus(planId, status, options = {}) {
       const body = { status };

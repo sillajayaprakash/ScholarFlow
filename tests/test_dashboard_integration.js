@@ -7,9 +7,7 @@ const path = require("node:path");
 const vm = require("node:vm");
 
 const html = fs.readFileSync(path.join(__dirname, "..", "web", "dashboard.html"), "utf8");
-const scriptMatch = html.match(/<script id="dashboard-integration">([\s\S]*?)<\/script>/);
-assert.ok(scriptMatch, "dashboard integration script must exist");
-const dashboardScript = scriptMatch[1];
+const dashboardScript = fs.readFileSync(path.join(__dirname, "..", "web", "static", "dashboard.js"), "utf8");
 
 class FakeElement {
   constructor(tagName) {

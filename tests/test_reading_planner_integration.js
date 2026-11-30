@@ -7,9 +7,7 @@ const path = require("node:path");
 const vm = require("node:vm");
 
 const html = fs.readFileSync(path.join(__dirname, "..", "web", "reading_planner.html"), "utf8");
-const scriptMatch = html.match(/<script id="reading-planner-integration">([\s\S]*?)<\/script>/);
-assert.ok(scriptMatch, "reading planner integration script must exist");
-const integrationScript = scriptMatch[1];
+const integrationScript = fs.readFileSync(path.join(__dirname, "..", "web", "static", "reading_planner.js"), "utf8");
 
 class FakeElement {
   constructor(tagName) {

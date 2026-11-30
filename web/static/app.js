@@ -21,12 +21,14 @@ document.addEventListener('DOMContentLoaded', () => {
     'agent-monitor': '/agent_monitor.html',
   };
 
+  const currentPage = window.location.pathname.replace(/^\/+/, '').replace(/\.html$/, '');
+
   document.querySelectorAll('aside nav a[data-path]').forEach(link => {
     const path = link.getAttribute('data-path');
     if (navMap[path]) {
       link.href = navMap[path];
-      // Highlight current page
-      if (window.location.pathname.includes(path) || (path === 'dashboard' && window.location.pathname === '/')) {
+      // Highlight current page (exact filename match, no substring collisions)
+      if (path === currentPage || (path === 'dashboard' && currentPage === '')) {
         link.className = 'flex items-center gap-space-sm px-space-md py-space-sm rounded-lg transition-all bg-primary-container text-on-primary-container font-medium shadow-sm';
       } else {
         link.className = 'flex items-center gap-space-sm px-space-md py-space-sm rounded-lg font-body-md text-body-md text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-all';
@@ -81,12 +83,12 @@ function showToast(message, type = 'info') {
   } else if (type === 'error') {
     toast.className = 'fixed bottom-5 right-5 z-50 px-4 py-3 rounded-lg shadow-xl font-body-md text-body-md bg-error-container text-on-error border border-error';
   } else {
-    toast.className = 'fixed bottom-5 right-5 z-50 px-4 py-3 rounded-lg shadow-xl font-body-md text-body-md bg-surface-container-highest text-on-surface border border-outline-variant';
+    toast.className = 'hidden fixed bottom-5 right-5 z-50 px-4 py-3 rounded-lg shadow-xl font-body-md text-body-md bg-surface-container-highest text-on-surface border border-outline-variant';
   }
   
   toast.innerText = message;
-  toast.style.display = 'block';
-  setTimeout(() => { toast.style.display = 'none'; }, 4000);
+  toast.className = toast.className.replace(/\bhidden\b/, '');
+  setTimeout(() => { toast.className = 'hidden ' + toast.className; }, 4000);
 }
 
 // -------------------------------------------------------------

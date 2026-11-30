@@ -32,7 +32,7 @@ SECURITY_HEADER_NAMES = [
     "X-Frame-Options",
     "Referrer-Policy",
     "Permissions-Policy",
-    "Content-Security-Policy-Report-Only",
+    "Content-Security-Policy",
 ]
 
 
@@ -141,14 +141,33 @@ class SecurityHeadersTests(unittest.TestCase):
         self.assertEqual(json.loads(raw)["code"], "rate_limited")
         self.assertEqual(headers["cache-control"], "no-store")
 
-    def test_csp_is_report_only_with_expected_directives(self):
+    def test_csp_is_enforcing_with_expected_directives(self):
         _, headers, _ = self.request("GET", "/api/stats")
-        self.assertIn("content-security-policy-report-only", headers)
-        self.assertNotIn("content-security-policy", headers)
-        csp = headers["content-security-policy-report-only"]
-        self.assertIn("default-src 'self'", csp)
-        self.assertIn("frame-ancestors 'none'", csp)
-        self.assertIn("https://cdn.tailwindcss.com", csp)
+        self.assertIn("content-security-policy", headers)
+        self.assertNotIn("content-security-policy-report-only", headers)
+
+        parsed = {}
+        for segment in headers["content-security-policy"].split(";"):
+            segment = segment.strip()
+            if not segment:
+                continue
+            parts = segment.split()
+            name, tokens = parts[0], parts[1:]
+            self.assertNotIn(name, parsed, f"duplicate CSP directive: {name}")
+            parsed[name] = frozenset(tokens)
+
+        expected = {
+            "default-src": frozenset({"'self'"}),
+            "script-src": frozenset({"'self'"}),
+            "style-src": frozenset({"'self'", "https://fonts.googleapis.com"}),
+            "font-src": frozenset({"'self'", "https://fonts.gstatic.com"}),
+            "img-src": frozenset({"'self'", "data:", "https://lh3.googleusercontent.com"}),
+            "connect-src": frozenset({"'self'"}),
+            "frame-ancestors": frozenset({"'none'"}),
+            "base-uri": frozenset({"'self'"}),
+            "form-action": frozenset({"'self'"}),
+        }
+        self.assertEqual(parsed, expected)
 
     def test_auth_and_rate_limit_behavior_unchanged(self):
         sf.GLOBAL_RATE_LIMITER = sf.RateLimiter(2, 60.0)

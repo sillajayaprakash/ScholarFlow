@@ -1,0 +1,20 @@
+@layer base{html,body{margin:0;padding:0;}body{overscroll-behavior:none;}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}
+
+.sf-w-0{width:0}
+.sf-w-15{width:15%}
+.sf-w-58{width:58%}
+.sf-w-66{width:66%}
+.sf-w-66-6{width:66.6%}
+.sf-w-68{width:68%}
+.sf-w-68-4{width:68.4%}
+.sf-w-42-8{width:42.8%}
+.sf-w-78{width:78%}
+.sf-w-82{width:82%}
+.sf-w-92{width:92%}
+.sf-w-100{width:100%}
+.icon-filled{font-variation-settings:'FILL' 1}
+
+button:disabled,
+[aria-disabled="true"]{opacity:.55;cursor:not-allowed;filter:grayscale(.35)}
+button:disabled:hover,
+[aria-disabled="true"]:hover{filter:grayscale(.35)}

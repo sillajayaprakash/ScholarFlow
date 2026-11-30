@@ -4,6 +4,8 @@ Uses an isolated temporary SQLite database. No production database, network,
 Gemini, or arXiv calls are made.
 """
 
+import http.client
+import json
 import os
 import shutil
 import socket
@@ -134,6 +136,42 @@ class ConcurrencyTests(unittest.TestCase):
         conn = http_client(self.port)
         self.assertEqual(conn.request("GET", "/api/stats"), 200)
         conn.close()
+
+    def test_overloaded_503_includes_security_headers_and_request_id(self):
+        # Saturate both handler slots so the next connection is rejected at
+        # process_request time, before any handler (and hence any DB access) runs.
+        self.assertTrue(self.httpd._handler_slots.acquire(timeout=1))
+        self.assertTrue(self.httpd._handler_slots.acquire(timeout=1))
+        try:
+            conn = http.client.HTTPConnection("127.0.0.1", self.port, timeout=5)
+            try:
+                conn.request(
+                    "GET", "/api/stats", headers={"Host": f"127.0.0.1:{self.port}"}
+                )
+                response = conn.getresponse()
+                body = response.read()
+                headers = {k.lower(): v for k, v in response.getheaders()}
+            finally:
+                conn.close()
+        finally:
+            self.httpd._handler_slots.release()
+            self.httpd._handler_slots.release()
+
+        self.assertEqual(response.status, 503)
+        self.assertEqual(headers.get("connection"), "close")
+        self.assertEqual(headers.get("retry-after"), "1")
+        for name in (
+            "content-security-policy",
+            "x-content-type-options",
+            "x-frame-options",
+            "referrer-policy",
+            "permissions-policy",
+        ):
+            self.assertIn(name, headers, f"missing {name} on 503 response")
+        self.assertRegex(headers.get("x-request-id", ""), r"^[0-9a-f]{16}$")
+        payload = json.loads(body)
+        self.assertEqual(payload["code"], "server_busy")
+        self.assertEqual(payload["error"], "Server busy. Please retry.")
 
     def test_excess_rejected_and_capacity_recovers(self):
         # Saturate both slots manually to simulate active handlers.

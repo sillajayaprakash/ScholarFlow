@@ -1,0 +1,11 @@
+{
+  "name": "scholarflow",
+  "private": true,
+  "version": "0.0.0",
+  "scripts": {
+    "build:css": "tailwindcss --config tailwind.build.config.js -i web/static/tailwind.input.css -o web/static/tailwind.css --minify"
+  },
+  "devDependencies": {
+    "tailwindcss": "^3.4.17"
+  }
+}

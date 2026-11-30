@@ -230,7 +230,7 @@ class HostOriginTests(unittest.TestCase):
         s421, h421, _ = self.request("GET", "/api/stats", headers={"Host": "evil.example.com"})
         self.assertEqual(s421, 421)
         self.assertIn("x-content-type-options", h421)
-        self.assertIn("content-security-policy-report-only", h421)
+        self.assertIn("content-security-policy", h421)
         s403, h403, _ = self.request("POST", "/api/workflows/discovery", headers={"Origin": "http://evil.example.com"})
         self.assertEqual(s403, 403)
         self.assertIn("x-frame-options", h403)
